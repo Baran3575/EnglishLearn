@@ -25,6 +25,20 @@ export const CEFR_TIERS: CefrTier[] = [
   'C1 High',
 ];
 
+export const CEFR_EXAM_MAP: Record<CefrTier, { ielts: string; toefl: string }> = {
+  A1: { ielts: '2.0 - 2.5', toefl: '10 - 20' },
+  A2: { ielts: '3.0 - 3.5', toefl: '21 - 31' },
+  'B1 Low': { ielts: '4.0', toefl: '32 - 41' },
+  'B1 Mid': { ielts: '4.5', toefl: '42 - 51' },
+  'B1 High': { ielts: '5.0', toefl: '52 - 61' },
+  'B2 Low': { ielts: '5.5', toefl: '62 - 71' },
+  'B2 Mid': { ielts: '6.0', toefl: '72 - 83' },
+  'B2 High': { ielts: '6.5', toefl: '84 - 94' },
+  'C1 Low': { ielts: '7.0', toefl: '95 - 101' },
+  'C1 Mid': { ielts: '7.5', toefl: '102 - 109' },
+  'C1 High': { ielts: '8.0 - 8.5', toefl: '110 - 117' },
+};
+
 export type SkillKey =
   | 'vocabulary'
   | 'grammar'
@@ -78,14 +92,31 @@ export interface ExerciseItem {
   };
 }
 
+export interface TeachCard {
+  titleTr: string;
+  summaryTr: string;
+  keyExpressionEn: string;
+  phonetic: string;
+  examples: Array<{ en: string; tr: string }>;
+}
+
+export interface PersonalizedLesson {
+  id: string;
+  titleTr: string;
+  focusSkill: SkillKey;
+  xpReward: number;
+  teach: TeachCard;
+  exercises: ExerciseItem[];
+}
+
 export interface LessonUnit {
   id: string;
   titleTr: string;
   subtitleTr: string;
   tier: CefrTier;
-  focusSkill: SkillKey;
-  xpReward: number;
-  exercises: ExerciseItem[];
+  ieltsBand: string;
+  toeflRange: string;
+  lessons: PersonalizedLesson[];
 }
 
 export interface MemoryCard {
@@ -99,7 +130,7 @@ export interface MemoryCard {
   skill: SkillKey;
   stabilityDays: number;
   difficulty: number;
-  halfLifeHours: number;
+  decay: number;
   reps: number;
   lapses: number;
   lastReviewedAt: number;
@@ -109,12 +140,16 @@ export interface MemoryCard {
 
 export interface PlacementResult {
   tier: CefrTier;
+  ieltsEstimate: string;
+  toeflEstimate: string;
   overallScore: number;
   skillScores: Record<SkillKey, number>;
   skippedListening: boolean;
   skippedSpeaking: boolean;
   answeredCount: number;
   correctCount: number;
+  unknownCount: number;
+  usedExtraRound: boolean;
   profileTitle: string;
   profileSummary: string;
   prioritySkills: SkillKey[];
@@ -122,7 +157,7 @@ export interface PlacementResult {
 }
 
 export interface LearnerState {
-  theme: 'light' | 'dark';
+  theme: 'dark' | 'light';
   soundEnabled: boolean;
   xp: number;
   streakDays: number;

@@ -1,4 +1,5 @@
 import {
+  CEFR_EXAM_MAP,
   CEFR_TIERS,
   CefrTier,
   MemoryCard,
@@ -7,18 +8,38 @@ import {
   SkillKey,
 } from '../types/learning';
 
-const LN_09 = Math.log(0.9);
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+// Official FSRS-6 default 21-parameter vector (open-spaced-repetition/srs-benchmark)
+const W = [
+  0.212, 1.2931, 2.3065, 8.2956, 6.4133, 0.8334, 3.0194, 0.001, 1.8722,
+  0.1666, 0.796, 1.4835, 0.0614, 0.2629, 1.6483, 0.6014, 1.8729, 0.5425,
+  0.0912, 0.0658, 0.1542,
+];
+
+function clampDifficulty(d: number): number {
+  return Math.max(1, Math.min(10, Number(d.toFixed(2))));
+}
+
 /**
- * Computes current recall probability R in [0, 1] using FSRS power/exponential decay
- * coupled with HLR half-life tracking.
+ * FSRS-6 Power-Law Forgetting Curve:
+ * R(t, S) = (1 + factor * t / S)^(-w20)
  */
 export function computeRetrievability(card: MemoryCard, now = Date.now()): number {
   const elapsedDays = Math.max(0, (now - card.lastReviewedAt) / DAY_MS);
   if (card.stabilityDays <= 0) return 0;
-  const r = Math.exp((LN_09 * elapsedDays) / card.stabilityDays);
+  const decay = card.decay || W[20];
+  const factor = Math.pow(0.9, -1 / decay) - 1;
+  const r = Math.pow(1 + (factor * elapsedDays) / card.stabilityDays, -decay);
   return Math.max(0, Math.min(1, r));
+}
+
+function initialStability(grade: 1 | 2 | 3 | 4): number {
+  return Math.max(0.1, W[grade - 1]);
+}
+
+function initialDifficulty(grade: 1 | 2 | 3 | 4): number {
+  return clampDifficulty(W[4] - Math.exp(W[5] * (grade - 1)) + 1);
 }
 
 export function createMemoryCard(params: {
@@ -34,17 +55,9 @@ export function createMemoryCard(params: {
   isWeakSkill?: boolean;
 }): MemoryCard {
   const now = Date.now();
-  const baseStability = params.initialCorrect
-    ? params.isWeakSkill
-      ? 0.75
-      : 1.5
-    : 0.25;
-  const difficulty = params.initialCorrect
-    ? params.isWeakSkill
-      ? 6.0
-      : 4.5
-    : 7.2;
-  const halfLifeHours = baseStability * 24 * 6.5788;
+  const grade: 1 | 2 | 3 | 4 = params.initialCorrect ? 3 : 1;
+  const baseS = initialStability(grade) * (params.isWeakSkill ? 0.85 : 1.0);
+  const baseD = initialDifficulty(grade) + (params.isWeakSkill ? 0.5 : 0);
 
   return {
     id: params.id,
@@ -55,21 +68,21 @@ export function createMemoryCard(params: {
     exampleTr: params.exampleTr,
     tier: params.tier,
     skill: params.skill,
-    stabilityDays: baseStability,
-    difficulty,
-    halfLifeHours,
+    stabilityDays: Number(baseS.toFixed(2)),
+    difficulty: clampDifficulty(baseD),
+    decay: W[20],
     reps: 1,
     lapses: params.initialCorrect ? 0 : 1,
     lastReviewedAt: now,
-    nextReviewAt: now + baseStability * DAY_MS,
-    lastGrade: params.initialCorrect ? 3 : 1,
+    nextReviewAt: now + baseS * DAY_MS,
+    lastGrade: grade,
   };
 }
 
 /**
- * AURA-SRS update:
- * Combines FSRS stability growth with HLR half-life sensitivity and
- * user-profile weak-skill weighting.
+ * FSRS-6 Memory State Update (open-spaced-repetition/srs-benchmark):
+ * Handles same-day short-term stability, mean-reversion difficulty,
+ * and personalized weak-skill priority weighting.
  */
 export function reviewMemoryCard(
   card: MemoryCard,
@@ -77,43 +90,64 @@ export function reviewMemoryCard(
   prioritySkills: SkillKey[] = [],
   now = Date.now()
 ): MemoryCard {
+  const elapsedDays = Math.max(0, (now - card.lastReviewedAt) / DAY_MS);
   const r = computeRetrievability(card, now);
   const isPrioritySkill = prioritySkills.includes(card.skill);
-  const skillFactor = isPrioritySkill ? 0.85 : 1.0;
+  const skillFactor = isPrioritySkill ? 0.88 : 1.0;
 
-  let nextDifficulty = card.difficulty + (3 - grade) * 0.65;
-  nextDifficulty = Math.max(1, Math.min(10, nextDifficulty));
+  // FSRS-6 linear damping + mean reversion for Difficulty D
+  const deltaD = -W[6] * (grade - 3);
+  const dPrime = card.difficulty + deltaD * ((10 - card.difficulty) / 9);
+  const d0Easy = initialDifficulty(4);
+  const nextD = clampDifficulty(W[7] * d0Easy + (1 - W[7]) * dPrime);
 
-  let nextStability = card.stabilityDays;
+  let nextS = card.stabilityDays;
   let lapses = card.lapses;
 
-  if (grade === 1) {
+  if (elapsedDays < 1) {
+    // FSRS-6 Same-day review stability formula
+    let sInc = Math.exp(W[17] * (grade - 3 + W[18])) * Math.pow(card.stabilityDays, -W[19]);
+    if (grade >= 3) {
+      sInc = Math.max(1, sInc);
+    }
+    nextS = card.stabilityDays * sInc * skillFactor;
+    if (grade === 1) lapses += 1;
+  } else if (grade === 1) {
+    // FSRS-6 Post-lapse stability
     lapses += 1;
-    nextStability = Math.max(0.2, card.stabilityDays * 0.35 * skillFactor);
+    nextS =
+      W[11] *
+      Math.pow(nextD, -W[12]) *
+      (Math.pow(card.stabilityDays + 1, W[13]) - 1) *
+      Math.exp(W[14] * (1 - r)) *
+      skillFactor;
   } else {
-    const gradeMultiplier = grade === 2 ? 1.35 : grade === 3 ? 2.15 : 2.9;
-    const difficultyDamping = 1 + (10 - nextDifficulty) * 0.08;
-    const spacingBonus = 1 + (1 - r) * 0.85;
-    nextStability = Math.min(
-      180,
-      Math.max(
-        0.5,
-        card.stabilityDays * gradeMultiplier * difficultyDamping * spacingBonus * skillFactor
-      )
-    );
+    // FSRS-6 Recall stability
+    const hardPenalty = grade === 2 ? W[15] : 1;
+    const easyBonus = grade === 4 ? W[16] : 1;
+    nextS =
+      card.stabilityDays *
+      (1 +
+        Math.exp(W[8]) *
+          (11 - nextD) *
+          Math.pow(card.stabilityDays, -W[9]) *
+          (Math.exp(W[10] * (1 - r)) - 1) *
+          hardPenalty *
+          easyBonus) *
+      skillFactor;
   }
 
-  const halfLifeHours = nextStability * 24 * 6.5788;
+  nextS = Math.max(0.15, Math.min(365, Number(nextS.toFixed(2))));
 
   return {
     ...card,
-    stabilityDays: Number(nextStability.toFixed(2)),
-    difficulty: Number(nextDifficulty.toFixed(2)),
-    halfLifeHours: Number(halfLifeHours.toFixed(1)),
+    stabilityDays: nextS,
+    difficulty: nextD,
+    decay: card.decay || W[20],
     reps: card.reps + 1,
     lapses,
     lastReviewedAt: now,
-    nextReviewAt: now + nextStability * DAY_MS,
+    nextReviewAt: now + nextS * DAY_MS,
     lastGrade: grade,
   };
 }
@@ -129,11 +163,9 @@ export function getDueCards(
     const bDue = b.nextReviewAt <= now ? 1 : 0;
     if (aDue !== bDue) return bDue - aDue;
 
-    const aPriority = prioritySkills.includes(a.skill) ? 0.12 : 0;
-    const bPriority = prioritySkills.includes(b.skill) ? 0.12 : 0;
-    const aScore = computeRetrievability(a, now) - aPriority;
-    const bScore = computeRetrievability(b, now) - bPriority;
-    return aScore - bScore;
+    const aPriority = prioritySkills.includes(a.skill) ? 0.1 : 0;
+    const bPriority = prioritySkills.includes(b.skill) ? 0.1 : 0;
+    return computeRetrievability(a, now) - aPriority - (computeRetrievability(b, now) - bPriority);
   });
 }
 
@@ -155,6 +187,38 @@ export function tierIndex(tier: CefrTier): number {
   return CEFR_TIERS.indexOf(tier);
 }
 
+const BOUNDARIES = [16, 30, 40, 50, 60, 68, 76, 84, 90, 95];
+
+/**
+ * Determines whether an extra +15 clarification round is needed
+ * based on borderline score proximity, skill variance, or unknown/skipped items.
+ */
+export function shouldTriggerExtraRound(params: {
+  skillCorrect: Record<SkillKey, number>;
+  skillTotal: Record<SkillKey, number>;
+  tierPoints: number;
+  maxTierPoints: number;
+  unknownCount: number;
+}): boolean {
+  const skills: SkillKey[] = ['vocabulary', 'grammar', 'listening', 'speaking', 'reading'];
+  const evaluatedPcts: number[] = [];
+  for (const s of skills) {
+    if (params.skillTotal[s] > 0) {
+      evaluatedPcts.push((params.skillCorrect[s] / params.skillTotal[s]) * 100);
+    }
+  }
+  if (evaluatedPcts.length === 0) return true;
+
+  const avgAcc = evaluatedPcts.reduce((a, b) => a + b, 0) / evaluatedPcts.length;
+  const diffRatio = params.maxTierPoints > 0 ? (params.tierPoints / params.maxTierPoints) * 100 : 0;
+  const score = Math.round(avgAcc * 0.55 + diffRatio * 0.45);
+
+  const nearBoundary = BOUNDARIES.some((b) => Math.abs(score - b) <= 4);
+  const spread = Math.max(...evaluatedPcts) - Math.min(...evaluatedPcts);
+
+  return nearBoundary || spread >= 35 || params.unknownCount >= 3;
+}
+
 export function buildPlacementProfile(params: {
   skillCorrect: Record<SkillKey, number>;
   skillTotal: Record<SkillKey, number>;
@@ -164,6 +228,8 @@ export function buildPlacementProfile(params: {
   skippedSpeaking: boolean;
   answeredCount: number;
   correctCount: number;
+  unknownCount: number;
+  usedExtraRound: boolean;
 }): PlacementResult {
   const skills: SkillKey[] = ['vocabulary', 'grammar', 'listening', 'speaking', 'reading'];
   const skillScores: Record<SkillKey, number> = {
@@ -181,7 +247,7 @@ export function buildPlacementProfile(params: {
     const total = params.skillTotal[s];
     const correct = params.skillCorrect[s];
     if (total === 0) {
-      skillScores[s] = -1; // skipped / not evaluated
+      skillScores[s] = -1;
       continue;
     }
     const pct = Math.round((correct / total) * 100);
@@ -197,6 +263,7 @@ export function buildPlacementProfile(params: {
 
   const overallScore = Math.round(accuracyRatio * 0.55 + difficultyRatio * 0.45);
   const tier = scoreToCefrTier(overallScore);
+  const exam = CEFR_EXAM_MAP[tier];
 
   const evaluatedSkills = skills
     .filter((s) => skillScores[s] >= 0)
@@ -208,32 +275,38 @@ export function buildPlacementProfile(params: {
   }
 
   const weakest = prioritySkills[0];
-
   let profileTitle = `${tier} Dengeli Gelişim Profili`;
   if (weakest === 'speaking' || weakest === 'vocabulary') {
     profileTitle = `${tier} Konuşma ve Kelime Odaklı Profil`;
   } else if (weakest === 'grammar') {
-    profileTitle = `${tier} Yapısal Dilbilgisi Güçlendirme Profili`;
+    profileTitle = `${tier} Dilbilgisi Yapılandırma Profili`;
   } else if (weakest === 'listening') {
-    profileTitle = `${tier} İşitsel Anlama ve Hız Profili`;
+    profileTitle = `${tier} İşitsel Anlama Profili`;
   }
 
   const weakNames = prioritySkills.map((s) => SKILL_LABELS[s]).join(' ve ');
+  const extraNote = params.usedExtraRound
+    ? ' Sınırda kalan becerileri netleştirmek için +15 ek soru uygulandı.'
+    : '';
   const skippedNote =
     params.skippedListening || params.skippedSpeaking
-      ? ' Atladığın sesli/konuşma bölümleri puanını düşürmedi; müsait olduğunda tekrar pratiğinde açabilirsin.'
+      ? ' Atladığın sesli/konuşma bölümleri puanını düşürmedi.'
       : '';
 
-  const profileSummary = `${tier} seviyesinde yerleştin. AURA-SRS algoritması özellikle ${weakNames} alanlarındaki kartların tekrar sıklığını artırarak kalıcılığı en üst düzeye çıkaracak.${skippedNote}`;
+  const profileSummary = `${tier} (IELTS ${exam.ielts}, TOEFL ${exam.toefl}) seviyesine yerleştin. FSRS-6 algoritması ${weakNames} alanlarını önceliklendirerek kalıcılığı optimize edecek.${extraNote}${skippedNote}`;
 
   return {
     tier,
+    ieltsEstimate: exam.ielts,
+    toeflEstimate: exam.toefl,
     overallScore,
     skillScores,
     skippedListening: params.skippedListening,
     skippedSpeaking: params.skippedSpeaking,
     answeredCount: params.answeredCount,
     correctCount: params.correctCount,
+    unknownCount: params.unknownCount,
+    usedExtraRound: params.usedExtraRound,
     profileTitle,
     profileSummary,
     prioritySkills,

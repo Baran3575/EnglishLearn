@@ -1,49 +1,129 @@
+interface NativeSpeechBridge {
+  isAvailable: () => boolean;
+  speak: (text: string, rate: number) => void;
+  stopSpeak: () => void;
+  listen: () => void;
+}
+
+function getNativeBridge(): NativeSpeechBridge | null {
+  if (typeof window === 'undefined') return null;
+  const w = window as unknown as { PeraNativeSpeech?: NativeSpeechBridge };
+  return w.PeraNativeSpeech ?? null;
+}
+
 export function isSpeechSynthesisSupported(): boolean {
+  if (getNativeBridge()) return true;
   return typeof window !== 'undefined' && 'speechSynthesis' in window;
 }
 
 export function isSpeechRecognitionSupported(): boolean {
+  if (getNativeBridge()) return true;
   if (typeof window === 'undefined') return false;
   const w = window as unknown as Record<string, unknown>;
   return Boolean(w.SpeechRecognition || w.webkitSpeechRecognition);
 }
+
+let activeUtterance: SpeechSynthesisUtterance | null = null;
+let ttsSafetyTimer: number | null = null;
 
 export function speakEnglish(
   text: string,
   rate = 0.96,
   onEnd?: () => void
 ): void {
-  if (!isSpeechSynthesisSupported()) {
+  const finish = () => {
+    if (ttsSafetyTimer !== null) {
+      window.clearTimeout(ttsSafetyTimer);
+      ttsSafetyTimer = null;
+    }
     onEnd?.();
+  };
+
+  const nativeBridge = getNativeBridge();
+  if (nativeBridge) {
+    const w = window as unknown as { __onNativeTtsEnd?: () => void };
+    w.__onNativeTtsEnd = finish;
+    ttsSafetyTimer = window.setTimeout(finish, 9000);
+    nativeBridge.speak(text, rate);
     return;
   }
+
+  if (!('speechSynthesis' in window)) {
+    finish();
+    return;
+  }
+
   try {
+    if (activeUtterance) {
+      activeUtterance.onend = null;
+      activeUtterance.onerror = null;
+    }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
+    activeUtterance = utterance;
     utterance.lang = 'en-US';
     utterance.rate = rate;
     utterance.pitch = 1.0;
 
-    const voices = window.speechSynthesis.getVoices();
-    const preferred =
-      voices.find((v) => v.lang.startsWith('en-US') && v.localService) ||
-      voices.find((v) => v.lang.startsWith('en-US')) ||
-      voices.find((v) => v.lang.startsWith('en'));
-    if (preferred) {
-      utterance.voice = preferred;
-    }
+    const assignVoiceAndSpeak = () => {
+      const voices = window.speechSynthesis.getVoices();
+      const preferred =
+        voices.find((v) => v.lang === 'en-US' && v.localService) ||
+        voices.find((v) => v.lang.startsWith('en-US')) ||
+        voices.find((v) => v.lang.startsWith('en'));
+      if (preferred) {
+        utterance.voice = preferred;
+      }
 
-    utterance.onend = () => onEnd?.();
-    utterance.onerror = () => onEnd?.();
-    window.speechSynthesis.speak(utterance);
+      utterance.onend = () => {
+        activeUtterance = null;
+        finish();
+      };
+      utterance.onerror = () => {
+        activeUtterance = null;
+        finish();
+      };
+
+      ttsSafetyTimer = window.setTimeout(finish, 10000);
+      window.speechSynthesis.speak(utterance);
+    };
+
+    if (window.speechSynthesis.getVoices().length === 0) {
+      let spoken = false;
+      const onVoices = () => {
+        if (!spoken) {
+          spoken = true;
+          window.speechSynthesis.removeEventListener('voiceschanged', onVoices);
+          assignVoiceAndSpeak();
+        }
+      };
+      window.speechSynthesis.addEventListener('voiceschanged', onVoices);
+      window.setTimeout(() => {
+        if (!spoken) {
+          spoken = true;
+          window.speechSynthesis.removeEventListener('voiceschanged', onVoices);
+          assignVoiceAndSpeak();
+        }
+      }, 250);
+    } else {
+      assignVoiceAndSpeak();
+    }
   } catch {
-    onEnd?.();
+    finish();
   }
 }
 
 export function normalizeText(input: string): string {
   return input
     .toLowerCase()
+    .replace(/won't/g, 'will not')
+    .replace(/can't/g, 'cannot')
+    .replace(/n't/g, ' not')
+    .replace(/'re/g, ' are')
+    .replace(/'m/g, ' am')
+    .replace(/'ll/g, ' will')
+    .replace(/'ve/g, ' have')
+    .replace(/'d/g, ' would')
     .replace(/[.,!?;:'"’`-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -99,17 +179,11 @@ export function scorePronunciationMatch(
   }
 
   const wordScore = Math.round((matchedWords.length / expectedWords.length) * 100);
-  const score = Math.round(wordScore * 0.65 + charScore * 0.35);
+  const score = Math.round(wordScore * 0.68 + charScore * 0.32);
   return { score, matchedWords, missedWords };
 }
 
-interface RecognitionInstance {
-  lang: string;
-  interimResults: boolean;
-  maxAlternatives: number;
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: ((event: { error: string }) => void) | null;
-  onend: (() => void) | null;
+export interface RecognizerHandle {
   start: () => void;
   stop: () => void;
 }
@@ -118,9 +192,45 @@ export function createSpeechRecognizer(callbacks: {
   onResult: (transcript: string) => void;
   onError: (err: string) => void;
   onEnd: () => void;
-}): RecognitionInstance | null {
+}): RecognizerHandle | null {
+  const nativeBridge = getNativeBridge();
+  if (nativeBridge) {
+    return {
+      start: () => {
+        const w = window as unknown as {
+          __onNativeSpeechResult?: (t: string) => void;
+          __onNativeSpeechError?: (e: string) => void;
+        };
+        w.__onNativeSpeechResult = (t: string) => {
+          callbacks.onResult(t);
+          callbacks.onEnd();
+        };
+        w.__onNativeSpeechError = (e: string) => {
+          callbacks.onError(e);
+          callbacks.onEnd();
+        };
+        nativeBridge.listen();
+      },
+      stop: () => {
+        callbacks.onEnd();
+      },
+    };
+  }
+
   if (!isSpeechRecognitionSupported()) return null;
-  const w = window as unknown as Record<string, new () => RecognitionInstance>;
+  const w = window as unknown as Record<
+    string,
+    new () => {
+      lang: string;
+      interimResults: boolean;
+      maxAlternatives: number;
+      onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+      onerror: ((e: { error: string }) => void) | null;
+      onend: (() => void) | null;
+      start: () => void;
+      stop: () => void;
+    }
+  >;
   const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
   const recognition = new Ctor();
   recognition.lang = 'en-US';
@@ -201,6 +311,6 @@ export function playFeedbackSound(
       playTone(1046.5, 0.32, 0.28, 'sine', 0.16);
     }
   } catch {
-    // Ignore audio context errors on restricted webviews
+    // Ignore audio context errors
   }
 }

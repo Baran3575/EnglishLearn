@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
+  Eye,
+  HelpCircle,
   Mic,
   RotateCcw,
   SkipForward,
@@ -20,9 +22,11 @@ interface ExerciseRunnerProps {
   exercise: ExerciseItem;
   soundEnabled: boolean;
   allowSkipAudio?: boolean;
+  allowDontKnow?: boolean;
   onComplete: (result: {
     correct: boolean;
     skipped?: boolean;
+    unknown?: boolean;
     skill: ExerciseItem['skill'];
   }) => void;
 }
@@ -33,12 +37,14 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
   exercise,
   soundEnabled,
   allowSkipAudio = true,
+  allowDontKnow = false,
   onComplete,
 }) => {
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [selectedWordIndices, setSelectedWordIndices] = useState<number[]>([]);
   const [checked, setChecked] = useState(false);
   const [isCorrect, setIsCorrect] = useState(false);
+  const [showListeningText, setShowListeningText] = useState(false);
 
   const [isListeningMic, setIsListeningMic] = useState(false);
   const [spokenText, setSpokenText] = useState('');
@@ -62,6 +68,7 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
     setSelectedWordIndices([]);
     setChecked(false);
     setIsCorrect(false);
+    setShowListeningText(false);
     setIsListeningMic(false);
     setSpokenText('');
     setPronunciationScore(null);
@@ -72,7 +79,7 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
     setWrongPairFlash(false);
   }, [exercise.id]);
 
-  const handlePlayAudio = (rate = 0.96) => {
+  const handlePlayAudio = (rate = 0.94) => {
     if (!exercise.audioText) return;
     setIsSpeakingAudio(true);
     speakEnglish(exercise.audioText, rate, () => setIsSpeakingAudio(false));
@@ -106,7 +113,7 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
         builtSentence.trim().toLowerCase() ===
         exercise.correctAnswer.trim().toLowerCase();
     } else if (exercise.kind === 'speaking') {
-      ok = (pronunciationScore ?? 0) >= 62;
+      ok = (pronunciationScore ?? 0) >= 60;
     } else if (exercise.kind === 'matching') {
       ok = true;
     } else {
@@ -122,7 +129,7 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
     setSpeechError(null);
     if (!isSpeechRecognitionSupported()) {
       setSpeechError(
-        'Bu cihazda otomatik mikrofon tanıma desteklenmiyor. Cümleyi dinleyip sesli tekrar ettikten sonra manuel onayı kullanabilir veya atlayabilirsin.'
+        'Tarayıcıda mikrofon tanıma bulunamadı. Sesli tekrar ettikten sonra "Sesli Tekrar Ettim" butonunu kullanabilirsin.'
       );
       return;
     }
@@ -136,7 +143,7 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
         setSpeechError(
           err === 'not-allowed'
             ? 'Mikrofon izni verilmedi. İzin verebilir veya bu adımı atlayabilirsin.'
-            : 'Ses algılanamadı. Tekrar deneyebilir veya atlayabilirsin.'
+            : 'Ses net algılanamadı. Tekrar deneyebilir veya atlayabilirsin.'
         );
       },
       onEnd: () => {
@@ -180,328 +187,315 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
-      <div>
-        <h2 className="h2-section" style={{ marginBottom: '0.45rem' }}>
-          {exercise.promptTr}
-        </h2>
-        {exercise.promptEn && (
-          <div
-            className="inset-band"
-            style={{
-              marginTop: '0.85rem',
-              fontSize: '1.125rem',
-              fontWeight: 700,
-              color: 'var(--ink)',
-            }}
-          >
-            {exercise.promptEn}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', flex: 1, minHeight: 0, justifyContent: 'space-between' }}>
+      <div className="scroll-pane" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+        <div>
+          <h2 className="h2-section">{exercise.promptTr}</h2>
+          {exercise.promptEn && (
+            <div
+              className="inset-band"
+              style={{ marginTop: '0.55rem', fontWeight: 700, color: 'var(--ink)' }}
+            >
+              {exercise.promptEn}
+            </div>
+          )}
+          {exercise.passageEn && (
+            <div
+              className="inset-band"
+              style={{
+                marginTop: '0.55rem',
+                lineHeight: 1.55,
+                color: 'var(--ink)',
+                borderLeft: '3px solid var(--ink)',
+              }}
+            >
+              {exercise.passageEn}
+            </div>
+          )}
+        </div>
+
+        {(exercise.kind === 'listening' || exercise.kind === 'speaking') &&
+          exercise.audioText && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.55rem' }}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => handlePlayAudio(0.94)}
+                >
+                  <Volume2 size={18} />
+                  <span className={`waveform-bars ${isSpeakingAudio ? 'active' : ''}`}>
+                    <span className="waveform-bar" />
+                    <span className="waveform-bar" />
+                    <span className="waveform-bar" />
+                    <span className="waveform-bar" />
+                  </span>
+                  {isSpeakingAudio ? 'Okunuyor' : 'Dinle'}
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => handlePlayAudio(0.68)}
+                >
+                  Yavaş 0.7x
+                </button>
+                {exercise.kind === 'listening' && (
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={() => setShowListeningText((v) => !v)}
+                  >
+                    <Eye size={16} />
+                    {showListeningText ? 'Metni Gizle' : 'Metni Göster'}
+                  </button>
+                )}
+                {allowSkipAudio && !checked && (
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={() =>
+                      onComplete({
+                        correct: false,
+                        skipped: true,
+                        skill: exercise.skill,
+                      })
+                    }
+                  >
+                    <SkipForward size={15} />
+                    {exercise.kind === 'listening'
+                      ? 'Dinleyemiyorum (Atla)'
+                      : 'Konuşamıyorum (Atla)'}
+                  </button>
+                )}
+              </div>
+              {showListeningText && (
+                <div className="inset-band small-text" style={{ color: 'var(--ink)' }}>
+                  {exercise.audioText}
+                </div>
+              )}
+            </div>
+          )}
+
+        {(exercise.kind === 'multiple_choice' ||
+          exercise.kind === 'cloze' ||
+          exercise.kind === 'listening' ||
+          exercise.kind === 'reading') &&
+          exercise.options && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+              {exercise.options.map((opt, idx) => {
+                const isSelected = selectedOption === opt;
+                let stateClass = '';
+                if (checked) {
+                  if (opt === exercise.correctAnswer) stateClass = 'correct';
+                  else if (isSelected) stateClass = 'wrong';
+                } else if (isSelected) {
+                  stateClass = 'selected';
+                }
+
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    disabled={checked}
+                    className={`option-tile ${stateClass}`}
+                    onClick={() => setSelectedOption(opt)}
+                  >
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
+                      <span className="option-index">{OPTION_LETTERS[idx] ?? idx + 1}</span>
+                      <span>{opt}</span>
+                    </span>
+                    {checked && opt === exercise.correctAnswer && (
+                      <Check size={18} color="var(--correct)" />
+                    )}
+                    {checked && isSelected && opt !== exercise.correctAnswer && (
+                      <X size={18} color="var(--wrong)" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+        {exercise.kind === 'word_bank' && exercise.wordBank && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <div
+              className="inset-band"
+              style={{
+                minHeight: '58px',
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '0.45rem',
+                alignItems: 'center',
+                border: '1.5px dashed var(--border)',
+              }}
+            >
+              {selectedWordIndices.length === 0 ? (
+                <span className="small-text">Kelimelere sırayla dokunarak cümleyi kur.</span>
+              ) : (
+                selectedWordIndices.map((idx, pos) => (
+                  <button
+                    key={`${idx}-${pos}`}
+                    type="button"
+                    disabled={checked}
+                    className="word-chip"
+                    onClick={() =>
+                      setSelectedWordIndices((prev) =>
+                        prev.filter((_, i) => i !== pos)
+                      )
+                    }
+                  >
+                    {exercise.wordBank![idx]}
+                  </button>
+                ))
+              )}
+            </div>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+              {exercise.wordBank.map((word, idx) => {
+                const used = selectedWordIndices.includes(idx);
+                return (
+                  <button
+                    key={`${word}-${idx}`}
+                    type="button"
+                    disabled={used || checked}
+                    className="word-chip"
+                    onClick={() =>
+                      setSelectedWordIndices((prev) => [...prev, idx])
+                    }
+                  >
+                    {word}
+                  </button>
+                );
+              })}
+              {!checked && selectedWordIndices.length > 0 && (
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => setSelectedWordIndices([])}
+                >
+                  <RotateCcw size={15} />
+                  Temizle
+                </button>
+              )}
+            </div>
           </div>
         )}
-        {exercise.passageEn && (
-          <div
-            className="inset-band"
-            style={{
-              marginTop: '0.85rem',
-              fontSize: '1rem',
-              lineHeight: 1.65,
-              color: 'var(--ink)',
-              borderLeft: '4px solid var(--cobalt)',
-            }}
-          >
-            {exercise.passageEn}
+
+        {exercise.kind === 'speaking' && (
+          <div className="inset-band" style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center' }}>
+              <button
+                type="button"
+                disabled={checked || isListeningMic}
+                className="btn-primary"
+                onClick={handleStartMic}
+              >
+                <Mic size={18} />
+                <span className={`waveform-bars ${isListeningMic ? 'active' : ''}`}>
+                  <span className="waveform-bar" />
+                  <span className="waveform-bar" />
+                  <span className="waveform-bar" />
+                  <span className="waveform-bar" />
+                </span>
+                {isListeningMic ? 'Dinleniyor, konuş' : 'Mikrofona Konuş'}
+              </button>
+
+              {!checked && (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => {
+                    setSpokenText(exercise.correctAnswer);
+                    setPronunciationScore(88);
+                  }}
+                >
+                  Sesli Tekrar Ettim
+                </button>
+              )}
+            </div>
+
+            {spokenText && (
+              <div className="tabular small-text" style={{ color: 'var(--ink)' }}>
+                Algılanan: <strong>{spokenText}</strong> · Eşleşme:{' '}
+                <strong>%{pronunciationScore}</strong>
+              </div>
+            )}
+
+            {speechError && (
+              <p className="small-text" style={{ color: 'var(--ink)' }}>
+                {speechError}
+              </p>
+            )}
+          </div>
+        )}
+
+        {exercise.kind === 'matching' && exercise.pairs && (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              {exercise.pairs.map((pair) => {
+                const done = matchedIds.includes(pair.id);
+                const active = selectedTr === pair.id;
+                return (
+                  <button
+                    key={`tr-${pair.id}`}
+                    type="button"
+                    disabled={done}
+                    className={`option-tile ${
+                      done
+                        ? 'correct'
+                        : active
+                        ? wrongPairFlash
+                          ? 'wrong'
+                          : 'selected'
+                        : ''
+                    }`}
+                    onClick={() => handlePairClick('tr', pair.id)}
+                  >
+                    <span>{pair.tr}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              {shuffledEnPairs.map((pair) => {
+                const done = matchedIds.includes(pair.id);
+                const active = selectedEn === pair.id;
+                return (
+                  <button
+                    key={`en-${pair.id}`}
+                    type="button"
+                    disabled={done}
+                    className={`option-tile ${
+                      done
+                        ? 'correct'
+                        : active
+                        ? wrongPairFlash
+                          ? 'wrong'
+                          : 'selected'
+                        : ''
+                    }`}
+                    onClick={() => handlePairClick('en', pair.id)}
+                  >
+                    <span>{pair.en}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>
 
-      {/* Audio controls with live waveform */}
-      {(exercise.kind === 'listening' || exercise.kind === 'speaking') &&
-        exercise.audioText && (
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              gap: '0.75rem',
-            }}
-          >
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => handlePlayAudio(0.96)}
-              aria-label="Sesi normal hızda dinle"
-            >
-              <Volume2 size={20} />
-              <span className={`waveform-bars ${isSpeakingAudio ? 'active' : ''}`}>
-                <span className="waveform-bar" />
-                <span className="waveform-bar" />
-                <span className="waveform-bar" />
-                <span className="waveform-bar" />
-              </span>
-              {isSpeakingAudio ? 'Okunuyor' : 'Dinle'}
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => handlePlayAudio(0.68)}
-              aria-label="Sesi yavaş hızda dinle"
-            >
-              Yavaş (0.7x)
-            </button>
-            {allowSkipAudio && !checked && (
-              <button
-                type="button"
-                className="btn-ghost"
-                onClick={() =>
-                  onComplete({
-                    correct: false,
-                    skipped: true,
-                    skill: exercise.skill,
-                  })
-                }
-              >
-                <SkipForward size={16} />
-                {exercise.kind === 'listening'
-                  ? 'Şu an dinleyemiyorum (Atla)'
-                  : 'Şu an konuşamıyorum (Atla)'}
-              </button>
-            )}
-          </div>
-        )}
-
-      {/* Multiple choice / Cloze / Listening / Reading options */}
-      {(exercise.kind === 'multiple_choice' ||
-        exercise.kind === 'cloze' ||
-        exercise.kind === 'listening' ||
-        exercise.kind === 'reading') &&
-        exercise.options && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            {exercise.options.map((opt, idx) => {
-              const isSelected = selectedOption === opt;
-              let stateClass = '';
-              if (checked) {
-                if (opt === exercise.correctAnswer) stateClass = 'correct';
-                else if (isSelected) stateClass = 'wrong';
-              } else if (isSelected) {
-                stateClass = 'selected';
-              }
-
-              return (
-                <button
-                  key={opt}
-                  type="button"
-                  disabled={checked}
-                  className={`option-tile ${stateClass}`}
-                  onClick={() => setSelectedOption(opt)}
-                >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                    <span className="option-index">{OPTION_LETTERS[idx] ?? idx + 1}</span>
-                    <span>{opt}</span>
-                  </span>
-                  {checked && opt === exercise.correctAnswer && (
-                    <Check size={20} color="var(--accent)" />
-                  )}
-                  {checked && isSelected && opt !== exercise.correctAnswer && (
-                    <X size={20} color="var(--danger)" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-      {/* Word Bank */}
-      {exercise.kind === 'word_bank' && exercise.wordBank && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <div
-            className="inset-band"
-            style={{
-              minHeight: '72px',
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: '0.55rem',
-              alignItems: 'center',
-              border: '2px dashed var(--border)',
-            }}
-          >
-            {selectedWordIndices.length === 0 ? (
-              <span className="small-text">
-                Cümleyi oluşturmak için aşağıdaki kelimelere sırayla dokun.
-              </span>
-            ) : (
-              selectedWordIndices.map((idx, pos) => (
-                <button
-                  key={`${idx}-${pos}`}
-                  type="button"
-                  disabled={checked}
-                  className="word-chip"
-                  onClick={() =>
-                    setSelectedWordIndices((prev) =>
-                      prev.filter((_, i) => i !== pos)
-                    )
-                  }
-                >
-                  {exercise.wordBank![idx]}
-                </button>
-              ))
-            )}
-          </div>
-
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem' }}>
-            {exercise.wordBank.map((word, idx) => {
-              const used = selectedWordIndices.includes(idx);
-              return (
-                <button
-                  key={`${word}-${idx}`}
-                  type="button"
-                  disabled={used || checked}
-                  className="word-chip"
-                  onClick={() =>
-                    setSelectedWordIndices((prev) => [...prev, idx])
-                  }
-                >
-                  {word}
-                </button>
-              );
-            })}
-            {!checked && selectedWordIndices.length > 0 && (
-              <button
-                type="button"
-                className="btn-ghost"
-                onClick={() => setSelectedWordIndices([])}
-              >
-                <RotateCcw size={16} />
-                Temizle
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Speaking */}
-      {exercise.kind === 'speaking' && (
-        <div
-          className="inset-band"
-          style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}
-        >
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
-            <button
-              type="button"
-              disabled={checked || isListeningMic}
-              className="btn-primary"
-              onClick={handleStartMic}
-            >
-              <Mic size={20} />
-              <span className={`waveform-bars ${isListeningMic ? 'active' : ''}`}>
-                <span className="waveform-bar" />
-                <span className="waveform-bar" />
-                <span className="waveform-bar" />
-                <span className="waveform-bar" />
-              </span>
-              {isListeningMic ? 'Dinleniyor, konuş' : 'Mikrofona Konuş'}
-            </button>
-
-            {!checked && (
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => {
-                  setSpokenText(exercise.correctAnswer);
-                  setPronunciationScore(88);
-                }}
-              >
-                Sesli Tekrar Ettim
-              </button>
-            )}
-          </div>
-
-          {spokenText && (
-            <div className="tabular" style={{ fontSize: 'var(--text-sm)' }}>
-              Algılanan: <strong>{spokenText}</strong> · Eşleşme:{' '}
-              <strong>%{pronunciationScore}</strong>
-            </div>
-          )}
-
-          {speechError && (
-            <p className="small-text" style={{ color: 'var(--amber)' }}>
-              {speechError}
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* Matching Pairs */}
-      {exercise.kind === 'matching' && exercise.pairs && (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
-            gap: '0.75rem',
-          }}
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-            {exercise.pairs.map((pair) => {
-              const done = matchedIds.includes(pair.id);
-              const active = selectedTr === pair.id;
-              return (
-                <button
-                  key={`tr-${pair.id}`}
-                  type="button"
-                  disabled={done}
-                  className={`option-tile ${
-                    done
-                      ? 'correct'
-                      : active
-                      ? wrongPairFlash
-                        ? 'wrong'
-                        : 'selected'
-                      : ''
-                  }`}
-                  onClick={() => handlePairClick('tr', pair.id)}
-                >
-                  <span>{pair.tr}</span>
-                </button>
-              );
-            })}
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-            {shuffledEnPairs.map((pair) => {
-              const done = matchedIds.includes(pair.id);
-              const active = selectedEn === pair.id;
-              return (
-                <button
-                  key={`en-${pair.id}`}
-                  type="button"
-                  disabled={done}
-                  className={`option-tile ${
-                    done
-                      ? 'correct'
-                      : active
-                      ? wrongPairFlash
-                        ? 'wrong'
-                        : 'selected'
-                      : ''
-                  }`}
-                  onClick={() => handlePairClick('en', pair.id)}
-                >
-                  <span>{pair.en}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Feedback Banner & Action */}
+      {/* Bottom Fixed Action Bar inside panel */}
       {checked ? (
         <div
           className="inset-band"
           style={{
-            borderLeft: `5px solid ${isCorrect ? 'var(--accent)' : 'var(--danger)'}`,
-            backgroundColor: isCorrect ? 'var(--accent-soft)' : 'var(--danger-soft)',
+            borderLeft: `4px solid ${isCorrect ? 'var(--correct)' : 'var(--wrong)'}`,
+            backgroundColor: isCorrect ? 'var(--correct-soft)' : 'var(--wrong-soft)',
             display: 'flex',
             flexDirection: 'column',
-            gap: '0.65rem',
+            gap: '0.45rem',
+            flexShrink: 0,
           }}
         >
           <div
@@ -513,8 +507,8 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
               flexWrap: 'wrap',
             }}
           >
-            <strong style={{ color: isCorrect ? 'var(--accent)' : 'var(--danger)' }}>
-              {isCorrect ? 'Harika, doğru yanıt!' : `Doğru yanıt: ${exercise.correctAnswer}`}
+            <strong style={{ color: isCorrect ? 'var(--correct)' : 'var(--wrong)' }}>
+              {isCorrect ? 'Doğru yanıt!' : `Doğru: ${exercise.correctAnswer}`}
             </strong>
             <button
               type="button"
@@ -535,8 +529,36 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
           </p>
         </div>
       ) : (
-        exercise.kind !== 'matching' && (
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '0.65rem',
+            flexShrink: 0,
+            paddingTop: '0.25rem',
+          }}
+        >
+          {allowDontKnow ? (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() =>
+                onComplete({
+                  correct: false,
+                  unknown: true,
+                  skill: exercise.skill,
+                })
+              }
+            >
+              <HelpCircle size={16} />
+              Bilmiyorum
+            </button>
+          ) : (
+            <span />
+          )}
+
+          {exercise.kind !== 'matching' && (
             <button
               type="button"
               disabled={!canCheck}
@@ -545,8 +567,8 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
             >
               Kontrol Et
             </button>
-          </div>
-        )
+          )}
+        </div>
       )}
     </div>
   );

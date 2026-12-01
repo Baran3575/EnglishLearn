@@ -16,10 +16,10 @@ const AXES: Array<{ key: SkillKey; label: string }> = [
 export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
   skillScores,
 }) => {
-  const size = 260;
+  const size = 220;
   const cx = size / 2;
   const cy = size / 2;
-  const radius = 86;
+  const radius = 72;
 
   const getPoint = (index: number, pct: number) => {
     const angle = (Math.PI * 2 * index) / AXES.length - Math.PI / 2;
@@ -44,7 +44,7 @@ export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
     <svg
       viewBox={`0 0 ${size} ${size}`}
       width="100%"
-      style={{ maxWidth: 260, display: 'block', margin: '0 auto' }}
+      style={{ maxWidth: 220, display: 'block', margin: '0 auto' }}
       role="img"
       aria-label="5 boyutlu beceri profili radarı"
     >

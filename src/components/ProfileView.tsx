@@ -38,101 +38,64 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
-      <div
-        className="stage-panel"
-        style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}
-      >
-        <div className="editorial-split">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-            <h1 className="h1-hero">
-              {learner.placement
-                ? learner.placement.profileTitle
-                : 'Kişisel Öğrenme Profilin'}
-            </h1>
-            <p className="body-text">
-              {learner.placement
-                ? learner.placement.profileSummary
-                : 'Seviye belirleme testini tamamladığında burada sana özel güçlendirme profili oluşturulur.'}
-            </p>
+    <div className="view-fit">
+      <div className="stage-panel fill-pane">
+        <div className="scroll-pane" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div className="editorial-split">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+              <h1 className="h1-hero">
+                {learner.placement
+                  ? learner.placement.profileTitle
+                  : 'Kişisel Öğrenme Profilin'}
+              </h1>
+              <p className="small-text" style={{ color: 'var(--ink)' }}>
+                {learner.placement
+                  ? learner.placement.profileSummary
+                  : 'Seviye belirleme testini tamamladığında burada sana özel IELTS/TOEFL/CEFR profili oluşturulur.'}
+              </p>
+              {learner.placement && (
+                <div className="inset-band tabular small-text" style={{ width: 'fit-content', fontWeight: 700, color: 'var(--ink)' }}>
+                  {learner.placement.tier} · IELTS {learner.placement.ieltsEstimate} · TOEFL {learner.placement.toeflEstimate}
+                </div>
+              )}
+            </div>
+
             {learner.placement && (
-              <div
-                className="inset-band tabular"
-                style={{
-                  width: 'fit-content',
-                  fontWeight: 800,
-                  fontSize: '1.15rem',
-                  color: 'var(--accent)',
-                  marginTop: '0.35rem',
-                }}
-              >
-                Aktif Düzey: {learner.placement.tier}
+              <div className="inset-band" style={{ padding: '0.65rem' }}>
+                <SkillRadarChart skillScores={learner.placement.skillScores} />
               </div>
             )}
           </div>
 
-          {learner.placement && (
+          <div className="metrics-strip">
             <div className="inset-band">
-              <SkillRadarChart skillScores={learner.placement.skillScores} />
+              <div className="small-text">Toplam XP</div>
+              <strong className="tabular">{learner.xp}</strong>
             </div>
-          )}
-        </div>
+            <div className="inset-band">
+              <div className="small-text">Günlük Seri</div>
+              <strong className="tabular" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                <Flame size={16} />
+                {learner.streakDays} gün
+              </strong>
+            </div>
+            <div className="inset-band">
+              <div className="small-text">FSRS-6 Kalıcılık</div>
+              <strong className="tabular">%{avgRetention}</strong>
+            </div>
+            <div className="inset-band">
+              <div className="small-text">Hafıza Kartı</div>
+              <strong className="tabular">{cards.length}</strong>
+            </div>
+          </div>
 
-        <div className="metrics-strip">
-          <div className="inset-band">
-            <div className="small-text">Toplam XP</div>
-            <strong className="tabular" style={{ fontSize: '1.5rem' }}>
-              {learner.xp}
-            </strong>
-          </div>
-          <div className="inset-band">
-            <div className="small-text">Günlük Seri</div>
-            <strong
-              className="tabular"
-              style={{
-                fontSize: '1.5rem',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-              }}
-            >
-              <Flame size={20} color="var(--amber)" />
-              {learner.streakDays} gün
-            </strong>
-          </div>
-          <div className="inset-band">
-            <div className="small-text">AURA-SRS Kalıcılık</div>
-            <strong className="tabular" style={{ fontSize: '1.5rem' }}>
-              %{avgRetention}
-            </strong>
-          </div>
-          <div className="inset-band">
-            <div className="small-text">Hafıza Kartı</div>
-            <strong className="tabular" style={{ fontSize: '1.5rem' }}>
-              {cards.length}
-            </strong>
-          </div>
-        </div>
-
-        {learner.placement && (
-          <>
-            <div className="hairline-divider" />
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
-              <h2 className="h2-section" style={{ fontSize: '1.15rem' }}>
-                Beceri Profili ve Öncelikli Odaklar
-              </h2>
+          {learner.placement && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               {skills.map((s) => {
                 const score = learner.placement!.skillScores[s];
                 const isPriority = learner.placement!.prioritySkills.includes(s);
                 return (
-                  <div
-                    key={s}
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.3rem',
-                    }}
-                  >
+                  <div key={s} style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                     <div
                       style={{
                         display: 'flex',
@@ -143,122 +106,70 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     >
                       <span>
                         {SKILL_LABELS[s]}
-                        {isPriority ? ' (Öncelikli Odak)' : ''}
+                        {isPriority ? ' (Öncelikli)' : ''}
                       </span>
-                      <span className="tabular">
-                        {score < 0 ? 'Atlandı' : `%${score}`}
-                      </span>
+                      <span className="tabular">{score < 0 ? 'Atlandı' : `%${score}`}</span>
                     </div>
-                    <div className="progress-track" style={{ height: '9px' }}>
+                    <div className="progress-track" style={{ height: '7px' }}>
                       <div
                         className="progress-fill"
-                        style={{
-                          width: `${score < 0 ? 0 : score}%`,
-                          backgroundColor: isPriority
-                            ? 'var(--amber)'
-                            : 'var(--accent)',
-                        }}
+                        style={{ width: `${score < 0 ? 0 : score}%` }}
                       />
                     </div>
                   </div>
                 );
               })}
             </div>
-          </>
-        )}
+          )}
 
-        {learner.placementHistory.length > 0 && (
-          <>
-            <div className="hairline-divider" />
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-              <h2 className="h2-section" style={{ fontSize: '1.15rem' }}>
-                Seviye Belirleme Geçmişi
-              </h2>
-              {learner.placementHistory.slice(0, 5).map((item, i) => (
-                <div
-                  key={`${item.completedAt}-${i}`}
-                  className="inset-band"
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: '0.5rem',
-                  }}
+          <div className="hairline-divider" />
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            <span className="small-text" style={{ fontWeight: 700, color: 'var(--ink)' }}>
+              Günlük XP Hedefi
+            </span>
+            <div className="nav-segmented" style={{ width: 'fit-content' }}>
+              {[30, 60, 100].map((goal) => (
+                <button
+                  key={goal}
+                  type="button"
+                  className={`nav-tab tabular ${learner.dailyGoalXp === goal ? 'active' : ''}`}
+                  onClick={() => onChangeDailyGoal(goal)}
                 >
-                  <strong>{item.tier}</strong>
-                  <span className="small-text tabular">
-                    Skor: %{item.overallScore} ·{' '}
-                    {new Date(item.completedAt).toLocaleDateString('tr-TR')}
-                  </span>
-                </div>
+                  {goal} XP
+                </button>
               ))}
             </div>
-          </>
-        )}
-      </div>
+          </div>
 
-      <div
-        className="stage-panel"
-        style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}
-      >
-        <h2 className="h2-section">Çalışma Tercihleri</h2>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          <span className="small-text" style={{ fontWeight: 700 }}>
-            Günlük XP Hedefi
-          </span>
-          <div className="nav-segmented" style={{ width: 'fit-content' }}>
-            {[30, 60, 100].map((goal) => (
-              <button
-                key={goal}
-                type="button"
-                className={`nav-tab tabular ${
-                  learner.dailyGoalXp === goal ? 'active' : ''
-                }`}
-                onClick={() => onChangeDailyGoal(goal)}
-              >
-                {goal} XP
-              </button>
-            ))}
+          <div className="inset-band">
+            <strong className="small-text" style={{ color: 'var(--ink)' }}>
+              Algoritma: FSRS-6 (open-spaced-repetition/srs-benchmark #1)
+            </strong>
+            <p className="small-text" style={{ marginTop: '0.25rem' }}>
+              Duolingo HLR üstel sönümleme modelinin aksine FSRS-6, güç yasası unutma eğrisi, aynı gün içi bellek pekiştirmesi ve zayıf beceri ağırlıklandırması kullanarak Log Loss ve RMSE metriklerinde en yüksek kalıcılık doğruluğunu sağlar.
+            </p>
           </div>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={onToggleSound}
-          >
-            {learner.soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
-            {learner.soundEnabled ? 'Ses Efektleri Açık' : 'Ses Efektleri Kapalı'}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', flexShrink: 0 }}>
+          <button type="button" className="btn-secondary" onClick={onToggleSound}>
+            {learner.soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+            {learner.soundEnabled ? 'Ses Açık' : 'Ses Kapalı'}
           </button>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={onRetakePlacement}
-          >
-            <Award size={18} />
-            Yeni Sorularla Seviye Testi
+          <button type="button" className="btn-secondary" onClick={onRetakePlacement}>
+            <Award size={16} />
+            Yeni Sorularla Test
           </button>
           <button
             type="button"
             className="btn-ghost"
-            style={{ color: 'var(--danger)' }}
+            style={{ color: 'var(--wrong)' }}
             onClick={onResetAll}
           >
-            <RotateCcw size={16} />
-            Tüm İlerlemeyi Sıfırla
+            <RotateCcw size={15} />
+            Sıfırla
           </button>
-        </div>
-
-        <div className="inset-band">
-          <strong style={{ fontSize: 'var(--text-sm)' }}>
-            Neden AURA-SRS (FSRS + HLR Hibrit)?
-          </strong>
-          <p className="small-text" style={{ marginTop: '0.35rem' }}>
-            Standart HLR algoritması tüm kelimelere aynı unutma eğrisini uygular. PeraLing ise her kartın Zorluk (D) ve Stabilite (S) değerini senin zayıf beceri profilinle birleştirerek özellikle telaffuz ve kelime eksiklerini daha sık ve doğru anda karşına çıkarır.
-          </p>
         </div>
       </div>
     </div>

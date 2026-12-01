@@ -1,4 +1,5 @@
 import { CefrTier, ExerciseItem, SkillKey } from '../types/learning';
+import { EXTRA_PLACEMENT_QUESTIONS } from './placementExtraBank';
 
 export interface PlacementQuestion extends ExerciseItem {
   tierWeight: number;
@@ -1085,8 +1086,13 @@ export const PLACEMENT_QUESTIONS: PlacementQuestion[] = [
   },
 ];
 
+export const ALL_PLACEMENT_QUESTIONS: PlacementQuestion[] = [
+  ...PLACEMENT_QUESTIONS,
+  ...EXTRA_PLACEMENT_QUESTIONS,
+];
+
 /**
- * Selects the next adaptive question from the 77-question pool:
+ * Selects the next adaptive question from the 330-question pool:
  * - Strongly prefers unseen questions (not in seenIds)
  * - Matches the running targetWeight (1..11) closely
  * - Balances across skills and honors skipListening / skipSpeaking
@@ -1099,7 +1105,7 @@ export function pickAdaptiveQuestion(params: {
   skipSpeaking: boolean;
   skillCounts: Record<SkillKey, number>;
 }): PlacementQuestion | null {
-  const candidates = PLACEMENT_QUESTIONS.filter((q) => {
+  const candidates = ALL_PLACEMENT_QUESTIONS.filter((q) => {
     if (params.askedInSession.includes(q.id)) return false;
     if (params.skipListening && q.kind === 'listening') return false;
     if (params.skipSpeaking && q.kind === 'speaking') return false;

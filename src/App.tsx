@@ -12,18 +12,18 @@ import { LearningPathView } from './components/LearningPathView';
 import { PlacementTestView } from './components/PlacementTestView';
 import { ProfileView } from './components/ProfileView';
 import { ReviewDeckView } from './components/ReviewDeckView';
-import { PLACEMENT_QUESTIONS } from './data/placementData';
+import { ALL_PLACEMENT_QUESTIONS } from './data/placementData';
 import { createMemoryCard, reviewMemoryCard } from './engine/memoryEngine';
 import {
   ExerciseItem,
   LearnerState,
-  LessonUnit,
+  PersonalizedLesson,
   PlacementResult,
 } from './types/learning';
 
 type TabKey = 'learn' | 'placement' | 'review' | 'profile';
 
-const STORAGE_KEY = 'peraling_learner_v2';
+const STORAGE_KEY = 'peraling_learner_v3';
 
 function todayIsoDate(): string {
   return new Date().toISOString().slice(0, 10);
@@ -59,12 +59,8 @@ function getInitialState(): LearnerState {
     // Fallback to default state
   }
 
-  const prefersDark =
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-
   return {
-    theme: prefersDark ? 'dark' : 'light',
+    theme: 'dark',
     soundEnabled: true,
     xp: 0,
     streakDays: 1,
@@ -110,7 +106,9 @@ export const App: React.FC = () => {
         new Set([...prev.seenPlacementIds, ...newlySeenIds])
       );
       const nextSeen =
-        mergedSeen.length >= PLACEMENT_QUESTIONS.length - 4 ? [] : mergedSeen;
+        mergedSeen.length >= ALL_PLACEMENT_QUESTIONS.length - 16
+          ? []
+          : mergedSeen;
 
       return {
         ...prev,
@@ -124,7 +122,7 @@ export const App: React.FC = () => {
   };
 
   const handleCompleteLesson = (params: {
-    unit: LessonUnit;
+    lesson: PersonalizedLesson;
     xpEarned: number;
     learnedTerms: Array<{ item: ExerciseItem; correct: boolean }>;
   }) => {
@@ -158,9 +156,9 @@ export const App: React.FC = () => {
         }
       }
 
-      const completed = prev.completedLessonIds.includes(params.unit.id)
+      const completed = prev.completedLessonIds.includes(params.lesson.id)
         ? prev.completedLessonIds
-        : [...prev.completedLessonIds, params.unit.id];
+        : [...prev.completedLessonIds, params.lesson.id];
 
       return {
         ...prev,
@@ -249,7 +247,7 @@ export const App: React.FC = () => {
 
           <div className="topbar-actions">
             <span className="stat-metric tabular" title="Günlük Seri">
-              <Flame size={16} color="var(--amber)" />
+              <Flame size={15} />
               {learner.streakDays}
             </span>
             <span className="stat-metric tabular" title="Toplam XP">
@@ -261,7 +259,7 @@ export const App: React.FC = () => {
               onClick={handleToggleTheme}
               aria-label="Tema değiştir"
             >
-              {learner.theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+              {learner.theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
             </button>
           </div>
         </div>
