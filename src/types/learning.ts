@@ -130,6 +130,8 @@ export interface LearnerState {
   todayXp: number;
   lastActiveDate: string;
   completedLessonIds: string[];
+  seenPlacementIds: string[];
   placement: PlacementResult | null;
+  placementHistory: PlacementResult[];
   memoryDeck: Record<string, MemoryCard>;
 }

@@ -26,7 +26,10 @@ export const ReviewDeckView: React.FC<ReviewDeckViewProps> = ({
 
   if (!activeCard) {
     return (
-      <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      <div
+        className="stage-panel"
+        style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}
+      >
         <h1 className="h1-hero">AURA-SRS Hafıza Desten Henüz Boş</h1>
         <p className="body-text">
           Derslerden birini tamamladığında öğrendiğin kelimeler ve yapılar otomatik olarak akıllı tekrar sistemine eklenir.
@@ -49,154 +52,153 @@ export const ReviewDeckView: React.FC<ReviewDeckViewProps> = ({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '0.75rem',
-          }}
+    <div
+      className="stage-panel"
+      style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '0.75rem',
+        }}
+      >
+        <span className="small-text tabular" style={{ fontWeight: 700 }}>
+          <Brain size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
+          Destede {orderedCards.length} kart · {activeCard.tier} ·{' '}
+          {SKILL_LABELS[activeCard.skill]}
+        </span>
+        <span
+          className="small-text tabular"
+          style={{ fontWeight: 700, color: 'var(--cobalt)' }}
         >
-          <span className="small-text tabular" style={{ fontWeight: 700 }}>
-            <Brain size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
-            Destede {orderedCards.length} kart · {activeCard.tier} · {SKILL_LABELS[activeCard.skill]}
-          </span>
-          <span className="small-text tabular" style={{ fontWeight: 700, color: 'var(--cobalt)' }}>
-            Hatırlama Olasılığı: %{retrievabilityPct}
-          </span>
-        </div>
+          Hatırlama Olasılığı: %{retrievabilityPct}
+        </span>
+      </div>
 
-        <div
-          className="surface-tint"
-          style={{
-            padding: '2rem 1.5rem',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            textAlign: 'center',
-            gap: '0.85rem',
-          }}
+      <div
+        className="inset-band"
+        style={{
+          padding: '2.25rem 1.5rem',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          textAlign: 'center',
+          gap: '0.85rem',
+        }}
+      >
+        <h1 className="h1-hero" style={{ marginBottom: 0 }}>
+          {activeCard.en}
+        </h1>
+        <span className="small-text" style={{ fontSize: '1rem' }}>
+          {activeCard.phonetic}
+        </span>
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() => speakEnglish(activeCard.en, 0.92)}
         >
-          <h1 className="h1-hero" style={{ marginBottom: 0 }}>
-            {activeCard.en}
-          </h1>
-          <span className="small-text" style={{ fontSize: '1rem' }}>
-            {activeCard.phonetic}
-          </span>
+          <Volume2 size={18} />
+          Telaffuzu Dinle
+        </button>
+
+        {revealed ? (
+          <div
+            style={{
+              marginTop: '0.75rem',
+              paddingTop: '1rem',
+              borderTop: '1px solid var(--border)',
+              width: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.5rem',
+            }}
+          >
+            <strong style={{ fontSize: '1.25rem', color: 'var(--accent)' }}>
+              {activeCard.tr}
+            </strong>
+            <p className="body-text" style={{ margin: '0 auto' }}>
+              {activeCard.exampleEn}
+            </p>
+            <p className="small-text" style={{ margin: '0 auto' }}>
+              {activeCard.exampleTr}
+            </p>
+          </div>
+        ) : (
           <button
             type="button"
-            className="btn-secondary"
-            onClick={() => speakEnglish(activeCard.en, 0.92)}
+            className="btn-primary"
+            style={{ marginTop: '0.5rem' }}
+            onClick={() => setRevealed(true)}
           >
-            <Volume2 size={18} />
-            Telaffuzu Dinle
+            <RotateCw size={18} />
+            Anlamını Göster
           </button>
+        )}
+      </div>
 
-          {revealed ? (
-            <div
-              style={{
-                marginTop: '0.75rem',
-                paddingTop: '1rem',
-                borderTop: '1px solid var(--border)',
-                width: '100%',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.5rem',
-              }}
-            >
-              <strong style={{ fontSize: '1.25rem', color: 'var(--accent)' }}>
-                {activeCard.tr}
-              </strong>
-              <p className="body-text" style={{ margin: '0 auto' }}>
-                {activeCard.exampleEn}
-              </p>
-              <p className="small-text" style={{ margin: '0 auto' }}>
-                {activeCard.exampleTr}
-              </p>
-            </div>
-          ) : (
+      {revealed && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          <span className="small-text" style={{ fontWeight: 700 }}>
+            Ne kadar kolay hatırladın? AURA-SRS bir sonraki tekrar aralığını otomatik ayarlar.
+          </span>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
+              gap: '0.65rem',
+            }}
+          >
             <button
               type="button"
-              className="btn-primary"
-              style={{ marginTop: '0.5rem' }}
-              onClick={() => setRevealed(true)}
+              className="option-tile wrong"
+              style={{ justifyContent: 'center' }}
+              onClick={() => handleGrade(1)}
             >
-              <RotateCw size={18} />
-              Anlamını Göster
+              Tekrar
             </button>
-          )}
-        </div>
-
-        {revealed && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            <span className="small-text" style={{ fontWeight: 700 }}>
-              Ne kadar kolay hatırladın? (AURA-SRS bir sonraki tekrar aralığını hesaplar)
-            </span>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
-                gap: '0.65rem',
-              }}
+            <button
+              type="button"
+              className="option-tile"
+              style={{ justifyContent: 'center' }}
+              onClick={() => handleGrade(2)}
             >
-              <button
-                type="button"
-                className="option-tile wrong"
-                style={{ justifyContent: 'center' }}
-                onClick={() => handleGrade(1)}
-              >
-                Tekrar (Zorlandım)
-              </button>
-              <button
-                type="button"
-                className="option-tile"
-                style={{ justifyContent: 'center' }}
-                onClick={() => handleGrade(2)}
-              >
-                Zor
-              </button>
-              <button
-                type="button"
-                className="option-tile selected"
-                style={{ justifyContent: 'center' }}
-                onClick={() => handleGrade(3)}
-              >
-                İyi
-              </button>
-              <button
-                type="button"
-                className="option-tile correct"
-                style={{ justifyContent: 'center' }}
-                onClick={() => handleGrade(4)}
-              >
-                Çok Kolay
-              </button>
-            </div>
+              Zor
+            </button>
+            <button
+              type="button"
+              className="option-tile selected"
+              style={{ justifyContent: 'center' }}
+              onClick={() => handleGrade(3)}
+            >
+              İyi
+            </button>
+            <button
+              type="button"
+              className="option-tile correct"
+              style={{ justifyContent: 'center' }}
+              onClick={() => handleGrade(4)}
+            >
+              Çok Kolay
+            </button>
           </div>
-        )}
-
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: '1.25rem',
-            paddingTop: '0.5rem',
-            borderTop: '1px solid var(--border)',
-          }}
-        >
-          <span className="small-text tabular">
-            Stabilite (S): <strong>{activeCard.stabilityDays} gün</strong>
-          </span>
-          <span className="small-text tabular">
-            HLR Yarılanma Ömrü: <strong>{activeCard.halfLifeHours} saat</strong>
-          </span>
-          <span className="small-text tabular">
-            Zorluk (D): <strong>{activeCard.difficulty} / 10</strong>
-          </span>
         </div>
+      )}
+
+      <div className="hairline-divider" />
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.35rem' }}>
+        <span className="small-text tabular">
+          Stabilite (S): <strong>{activeCard.stabilityDays} gün</strong>
+        </span>
+        <span className="small-text tabular">
+          HLR Yarılanma Ömrü: <strong>{activeCard.halfLifeHours} saat</strong>
+        </span>
+        <span className="small-text tabular">
+          Zorluk (D): <strong>{activeCard.difficulty} / 10</strong>
+        </span>
       </div>
     </div>
   );

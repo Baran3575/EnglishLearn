@@ -12,6 +12,7 @@ import { LearningPathView } from './components/LearningPathView';
 import { PlacementTestView } from './components/PlacementTestView';
 import { ProfileView } from './components/ProfileView';
 import { ReviewDeckView } from './components/ReviewDeckView';
+import { PLACEMENT_QUESTIONS } from './data/placementData';
 import { createMemoryCard, reviewMemoryCard } from './engine/memoryEngine';
 import {
   ExerciseItem,
@@ -22,7 +23,7 @@ import {
 
 type TabKey = 'learn' | 'placement' | 'review' | 'profile';
 
-const STORAGE_KEY = 'peraling_learner_v1';
+const STORAGE_KEY = 'peraling_learner_v2';
 
 function todayIsoDate(): string {
   return new Date().toISOString().slice(0, 10);
@@ -34,20 +35,25 @@ function getInitialState(): LearnerState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as LearnerState;
-      if (parsed.lastActiveDate !== today) {
+      const base: LearnerState = {
+        ...parsed,
+        seenPlacementIds: parsed.seenPlacementIds ?? [],
+        placementHistory: parsed.placementHistory ?? [],
+      };
+      if (base.lastActiveDate !== today) {
         const yesterday = new Date(Date.now() - 86400000)
           .toISOString()
           .slice(0, 10);
         const keptStreak =
-          parsed.lastActiveDate === yesterday ? parsed.streakDays : 0;
+          base.lastActiveDate === yesterday ? base.streakDays : 0;
         return {
-          ...parsed,
+          ...base,
           todayXp: 0,
           streakDays: keptStreak,
           lastActiveDate: today,
         };
       }
-      return parsed;
+      return base;
     }
   } catch {
     // Fallback to default state
@@ -66,7 +72,9 @@ function getInitialState(): LearnerState {
     todayXp: 0,
     lastActiveDate: today,
     completedLessonIds: [],
+    seenPlacementIds: [],
     placement: null,
+    placementHistory: [],
     memoryDeck: {},
   };
 }
@@ -93,13 +101,26 @@ export const App: React.FC = () => {
     }));
   };
 
-  const handleFinishPlacement = (result: PlacementResult) => {
-    setLearner((prev) => ({
-      ...prev,
-      placement: result,
-      xp: prev.xp + 25,
-      todayXp: prev.todayXp + 25,
-    }));
+  const handleFinishPlacement = (
+    result: PlacementResult,
+    newlySeenIds: string[]
+  ) => {
+    setLearner((prev) => {
+      const mergedSeen = Array.from(
+        new Set([...prev.seenPlacementIds, ...newlySeenIds])
+      );
+      const nextSeen =
+        mergedSeen.length >= PLACEMENT_QUESTIONS.length - 4 ? [] : mergedSeen;
+
+      return {
+        ...prev,
+        placement: result,
+        placementHistory: [result, ...prev.placementHistory].slice(0, 12),
+        seenPlacementIds: nextSeen,
+        xp: prev.xp + 25,
+        todayXp: prev.todayXp + 25,
+      };
+    });
   };
 
   const handleCompleteLesson = (params: {
@@ -184,7 +205,9 @@ export const App: React.FC = () => {
       todayXp: 0,
       lastActiveDate: todayIsoDate(),
       completedLessonIds: [],
+      seenPlacementIds: [],
       placement: null,
+      placementHistory: [],
       memoryDeck: {},
     });
     setActiveTab('placement');
@@ -225,11 +248,11 @@ export const App: React.FC = () => {
           </nav>
 
           <div className="topbar-actions">
-            <span className="stat-pill tabular" title="Günlük Seri">
+            <span className="stat-metric tabular" title="Günlük Seri">
               <Flame size={16} color="var(--amber)" />
               {learner.streakDays}
             </span>
-            <span className="stat-pill tabular" title="Toplam XP">
+            <span className="stat-metric tabular" title="Toplam XP">
               {learner.xp} XP
             </span>
             <button
@@ -257,6 +280,7 @@ export const App: React.FC = () => {
           <PlacementTestView
             soundEnabled={learner.soundEnabled}
             existingPlacement={learner.placement}
+            seenPlacementIds={learner.seenPlacementIds}
             onFinishPlacement={handleFinishPlacement}
             onGoToPath={() => setActiveTab('learn')}
           />

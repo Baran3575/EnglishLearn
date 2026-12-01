@@ -27,6 +27,8 @@ interface ExerciseRunnerProps {
   }) => void;
 }
 
+const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
+
 export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
   exercise,
   soundEnabled,
@@ -38,13 +40,11 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
   const [checked, setChecked] = useState(false);
   const [isCorrect, setIsCorrect] = useState(false);
 
-  // Speaking state
   const [isListeningMic, setIsListeningMic] = useState(false);
   const [spokenText, setSpokenText] = useState('');
   const [pronunciationScore, setPronunciationScore] = useState<number | null>(null);
   const [speechError, setSpeechError] = useState<string | null>(null);
 
-  // Matching state
   const [selectedTr, setSelectedTr] = useState<string | null>(null);
   const [selectedEn, setSelectedEn] = useState<string | null>(null);
   const [matchedIds, setMatchedIds] = useState<string[]>([]);
@@ -122,7 +122,7 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
     setSpeechError(null);
     if (!isSpeechRecognitionSupported()) {
       setSpeechError(
-        'Bu cihazda otomatik mikrofon tanıma desteklenmiyor. Cümleyi dinleyip sesli tekrar ettikten sonra aşağıdaki manuel onayı kullanabilir veya atlayabilirsin.'
+        'Bu cihazda otomatik mikrofon tanıma desteklenmiyor. Cümleyi dinleyip sesli tekrar ettikten sonra manuel onayı kullanabilir veya atlayabilirsin.'
       );
       return;
     }
@@ -180,18 +180,18 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
       <div>
-        <h2 className="h2-section" style={{ marginBottom: '0.4rem' }}>
+        <h2 className="h2-section" style={{ marginBottom: '0.45rem' }}>
           {exercise.promptTr}
         </h2>
         {exercise.promptEn && (
           <div
-            className="surface-tint"
+            className="inset-band"
             style={{
-              marginTop: '0.75rem',
+              marginTop: '0.85rem',
               fontSize: '1.125rem',
-              fontWeight: 600,
+              fontWeight: 700,
               color: 'var(--ink)',
             }}
           >
@@ -200,9 +200,9 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
         )}
         {exercise.passageEn && (
           <div
-            className="surface-tint"
+            className="inset-band"
             style={{
-              marginTop: '0.75rem',
+              marginTop: '0.85rem',
               fontSize: '1rem',
               lineHeight: 1.65,
               color: 'var(--ink)',
@@ -214,7 +214,7 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
         )}
       </div>
 
-      {/* Audio controls for listening or speaking */}
+      {/* Audio controls with live waveform */}
       {(exercise.kind === 'listening' || exercise.kind === 'speaking') &&
         exercise.audioText && (
           <div
@@ -232,7 +232,13 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
               aria-label="Sesi normal hızda dinle"
             >
               <Volume2 size={20} />
-              {isSpeakingAudio ? 'Okunuyor...' : 'Dinle'}
+              <span className={`waveform-bars ${isSpeakingAudio ? 'active' : ''}`}>
+                <span className="waveform-bar" />
+                <span className="waveform-bar" />
+                <span className="waveform-bar" />
+                <span className="waveform-bar" />
+              </span>
+              {isSpeakingAudio ? 'Okunuyor' : 'Dinle'}
             </button>
             <button
               type="button"
@@ -270,7 +276,7 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
         exercise.kind === 'reading') &&
         exercise.options && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            {exercise.options.map((opt) => {
+            {exercise.options.map((opt, idx) => {
               const isSelected = selectedOption === opt;
               let stateClass = '';
               if (checked) {
@@ -288,7 +294,10 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
                   className={`option-tile ${stateClass}`}
                   onClick={() => setSelectedOption(opt)}
                 >
-                  <span>{opt}</span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                    <span className="option-index">{OPTION_LETTERS[idx] ?? idx + 1}</span>
+                    <span>{opt}</span>
+                  </span>
                   {checked && opt === exercise.correctAnswer && (
                     <Check size={20} color="var(--accent)" />
                   )}
@@ -305,12 +314,12 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
       {exercise.kind === 'word_bank' && exercise.wordBank && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div
-            className="surface-tint"
+            className="inset-band"
             style={{
-              minHeight: '68px',
+              minHeight: '72px',
               display: 'flex',
               flexWrap: 'wrap',
-              gap: '0.5rem',
+              gap: '0.55rem',
               alignItems: 'center',
               border: '2px dashed var(--border)',
             }}
@@ -372,7 +381,7 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
       {/* Speaking */}
       {exercise.kind === 'speaking' && (
         <div
-          className="surface-tint"
+          className="inset-band"
           style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}
         >
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
@@ -383,7 +392,13 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
               onClick={handleStartMic}
             >
               <Mic size={20} />
-              {isListeningMic ? 'Dinleniyor, konuş...' : 'Mikrofona Konuş'}
+              <span className={`waveform-bars ${isListeningMic ? 'active' : ''}`}>
+                <span className="waveform-bar" />
+                <span className="waveform-bar" />
+                <span className="waveform-bar" />
+                <span className="waveform-bar" />
+              </span>
+              {isListeningMic ? 'Dinleniyor, konuş' : 'Mikrofona Konuş'}
             </button>
 
             {!checked && (
@@ -402,7 +417,7 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
 
           {spokenText && (
             <div className="tabular" style={{ fontSize: 'var(--text-sm)' }}>
-              Algılanan: <strong>{spokenText}</strong> — Eşleşme:{' '}
+              Algılanan: <strong>{spokenText}</strong> · Eşleşme:{' '}
               <strong>%{pronunciationScore}</strong>
             </div>
           )}
@@ -480,9 +495,9 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
       {/* Feedback Banner & Action */}
       {checked ? (
         <div
-          className="surface-tint"
+          className="inset-band"
           style={{
-            border: `2px solid ${isCorrect ? 'var(--accent)' : 'var(--danger)'}`,
+            borderLeft: `5px solid ${isCorrect ? 'var(--accent)' : 'var(--danger)'}`,
             backgroundColor: isCorrect ? 'var(--accent-soft)' : 'var(--danger-soft)',
             display: 'flex',
             flexDirection: 'column',
@@ -499,7 +514,7 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
             }}
           >
             <strong style={{ color: isCorrect ? 'var(--accent)' : 'var(--danger)' }}>
-              {isCorrect ? 'Harika! Doğru yanıt.' : `Doğru yanıt: ${exercise.correctAnswer}`}
+              {isCorrect ? 'Harika, doğru yanıt!' : `Doğru yanıt: ${exercise.correctAnswer}`}
             </strong>
             <button
               type="button"

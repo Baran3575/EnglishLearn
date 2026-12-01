@@ -2,6 +2,7 @@ import React from 'react';
 import { Award, Flame, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { computeRetrievability } from '../engine/memoryEngine';
 import { LearnerState, SKILL_LABELS, SkillKey } from '../types/learning';
+import { SkillRadarChart } from './SkillRadarChart';
 
 interface ProfileViewProps {
   learner: LearnerState;
@@ -37,18 +38,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-start',
-            flexWrap: 'wrap',
-            gap: '1rem',
-          }}
-        >
-          <div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
+      <div
+        className="stage-panel"
+        style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}
+      >
+        <div className="editorial-split">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
             <h1 className="h1-hero">
               {learner.placement
                 ? learner.placement.profileTitle
@@ -59,35 +55,37 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 ? learner.placement.profileSummary
                 : 'Seviye belirleme testini tamamladığında burada sana özel güçlendirme profili oluşturulur.'}
             </p>
+            {learner.placement && (
+              <div
+                className="inset-band tabular"
+                style={{
+                  width: 'fit-content',
+                  fontWeight: 800,
+                  fontSize: '1.15rem',
+                  color: 'var(--accent)',
+                  marginTop: '0.35rem',
+                }}
+              >
+                Aktif Düzey: {learner.placement.tier}
+              </div>
+            )}
           </div>
+
           {learner.placement && (
-            <div
-              className="surface-tint tabular"
-              style={{
-                fontWeight: 800,
-                fontSize: '1.25rem',
-                color: 'var(--accent)',
-              }}
-            >
-              {learner.placement.tier}
+            <div className="inset-band">
+              <SkillRadarChart skillScores={learner.placement.skillScores} />
             </div>
           )}
         </div>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-            gap: '0.85rem',
-          }}
-        >
-          <div className="surface-tint">
+        <div className="metrics-strip">
+          <div className="inset-band">
             <div className="small-text">Toplam XP</div>
             <strong className="tabular" style={{ fontSize: '1.5rem' }}>
               {learner.xp}
             </strong>
           </div>
-          <div className="surface-tint">
+          <div className="inset-band">
             <div className="small-text">Günlük Seri</div>
             <strong
               className="tabular"
@@ -102,14 +100,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               {learner.streakDays} gün
             </strong>
           </div>
-          <div className="surface-tint">
-            <div className="small-text">AURA-SRS Ortalama Kalıcılık</div>
+          <div className="inset-band">
+            <div className="small-text">AURA-SRS Kalıcılık</div>
             <strong className="tabular" style={{ fontSize: '1.5rem' }}>
               %{avgRetention}
             </strong>
           </div>
-          <div className="surface-tint">
-            <div className="small-text">Hafıza Kartı Sayısı</div>
+          <div className="inset-band">
+            <div className="small-text">Hafıza Kartı</div>
             <strong className="tabular" style={{ fontSize: '1.5rem' }}>
               {cards.length}
             </strong>
@@ -117,54 +115,93 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
 
         {learner.placement && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            <h2 className="h2-section" style={{ fontSize: '1.125rem' }}>
-              Beceri Profili ve Öncelikli Odaklar
-            </h2>
-            {skills.map((s) => {
-              const score = learner.placement!.skillScores[s];
-              const isPriority = learner.placement!.prioritySkills.includes(s);
-              return (
-                <div
-                  key={s}
-                  style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}
-                >
+          <>
+            <div className="hairline-divider" />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+              <h2 className="h2-section" style={{ fontSize: '1.15rem' }}>
+                Beceri Profili ve Öncelikli Odaklar
+              </h2>
+              {skills.map((s) => {
+                const score = learner.placement!.skillScores[s];
+                const isPriority = learner.placement!.prioritySkills.includes(s);
+                return (
                   <div
+                    key={s}
                     style={{
                       display: 'flex',
-                      justifyContent: 'space-between',
-                      fontSize: 'var(--text-sm)',
-                      fontWeight: 600,
+                      flexDirection: 'column',
+                      gap: '0.3rem',
                     }}
                   >
-                    <span>
-                      {SKILL_LABELS[s]}
-                      {isPriority ? ' (Öncelikli Odak)' : ''}
-                    </span>
-                    <span className="tabular">
-                      {score < 0 ? 'Atlandı' : `%${score}`}
-                    </span>
-                  </div>
-                  <div className="progress-track" style={{ height: '9px' }}>
                     <div
-                      className="progress-fill"
                       style={{
-                        width: `${score < 0 ? 0 : score}%`,
-                        backgroundColor: isPriority
-                          ? 'var(--amber)'
-                          : 'var(--accent)',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        fontSize: 'var(--text-sm)',
+                        fontWeight: 600,
                       }}
-                    />
+                    >
+                      <span>
+                        {SKILL_LABELS[s]}
+                        {isPriority ? ' (Öncelikli Odak)' : ''}
+                      </span>
+                      <span className="tabular">
+                        {score < 0 ? 'Atlandı' : `%${score}`}
+                      </span>
+                    </div>
+                    <div className="progress-track" style={{ height: '9px' }}>
+                      <div
+                        className="progress-fill"
+                        style={{
+                          width: `${score < 0 ? 0 : score}%`,
+                          backgroundColor: isPriority
+                            ? 'var(--amber)'
+                            : 'var(--accent)',
+                        }}
+                      />
+                    </div>
                   </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+
+        {learner.placementHistory.length > 0 && (
+          <>
+            <div className="hairline-divider" />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+              <h2 className="h2-section" style={{ fontSize: '1.15rem' }}>
+                Seviye Belirleme Geçmişi
+              </h2>
+              {learner.placementHistory.slice(0, 5).map((item, i) => (
+                <div
+                  key={`${item.completedAt}-${i}`}
+                  className="inset-band"
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '0.5rem',
+                  }}
+                >
+                  <strong>{item.tier}</strong>
+                  <span className="small-text tabular">
+                    Skor: %{item.overallScore} ·{' '}
+                    {new Date(item.completedAt).toLocaleDateString('tr-TR')}
+                  </span>
                 </div>
-              );
-            })}
-          </div>
+              ))}
+            </div>
+          </>
         )}
       </div>
 
-      {/* Preferences & Algorithm Info */}
-      <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      <div
+        className="stage-panel"
+        style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}
+      >
         <h2 className="h2-section">Çalışma Tercihleri</h2>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -202,7 +239,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             onClick={onRetakePlacement}
           >
             <Award size={18} />
-            Seviye Testini Yenile
+            Yeni Sorularla Seviye Testi
           </button>
           <button
             type="button"
@@ -215,7 +252,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </button>
         </div>
 
-        <div className="surface-tint">
+        <div className="inset-band">
           <strong style={{ fontSize: 'var(--text-sm)' }}>
             Neden AURA-SRS (FSRS + HLR Hibrit)?
           </strong>

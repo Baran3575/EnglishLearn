@@ -82,7 +82,10 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
     } else {
       const correctTotal = nextResults.filter((r) => r.correct).length;
       const ratio = correctTotal / nextResults.length;
-      const xpEarned = Math.max(10, Math.round(activeUnit.xpReward * (0.5 + ratio * 0.5)));
+      const xpEarned = Math.max(
+        10,
+        Math.round(activeUnit.xpReward * (0.5 + ratio * 0.5))
+      );
       playFeedbackSound('complete', learner.soundEnabled);
       onCompleteLesson({
         unit: activeUnit,
@@ -98,14 +101,17 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
       const correctTotal = results.filter((r) => r.correct).length;
       const accuracy = Math.round((correctTotal / results.length) * 100);
       return (
-        <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <div
+          className="stage-panel"
+          style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}
+        >
           <h1 className="h1-hero" style={{ color: 'var(--accent)' }}>
-            Ders Tamamlandı!
+            Ders Tamamlandı
           </h1>
           <p className="body-text">
-            <strong>{activeUnit.titleTr}</strong> ünitesini %{accuracy} doğruluk ile bitirdin. Yeni kelimeler AURA-SRS hafıza destene eklendi.
+            <strong>{activeUnit.titleTr}</strong> ünitesini %{accuracy} doğruluk ile bitirdin. Öğrendiğin yapılar AURA-SRS hafıza destene eklendi.
           </p>
-          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <div>
             <button
               type="button"
               className="btn-primary"
@@ -124,7 +130,10 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
     );
 
     return (
-      <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      <div
+        className="stage-panel"
+        style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}
+      >
         <div
           style={{
             display: 'flex',
@@ -139,7 +148,7 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
             onClick={() => setActiveUnit(null)}
           >
             <ArrowLeft size={18} />
-            Çık
+            Dersi Bırak
           </button>
           <span className="small-text tabular" style={{ fontWeight: 700 }}>
             {activeUnit.tier} · {exerciseIdx + 1} / {activeUnit.exercises.length}
@@ -166,15 +175,10 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
   );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      {/* Live workspace header */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
       <div
-        className="surface-card"
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '1rem',
-        }}
+        className="stage-panel"
+        style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}
       >
         <div
           style={{
@@ -209,7 +213,7 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
           )}
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
           <div
             style={{
               display: 'flex',
@@ -218,7 +222,13 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
               fontWeight: 700,
             }}
           >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+              }}
+            >
               <Flame size={16} color="var(--amber)" />
               Günlük Hedef
             </span>
@@ -232,62 +242,75 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
         </div>
       </div>
 
-      {/* Stepped Lesson Grid */}
-      <div className="path-grid">
-        {CURRICULUM_UNITS.map((unit) => {
+      {/* Duolingo-style Winding Stepped Path */}
+      <div className="winding-path">
+        {CURRICULUM_UNITS.map((unit, idx) => {
           const isCompleted = learner.completedLessonIds.includes(unit.id);
           const isRecommended = unit.id === recommendedUnitId;
+          const offsetClass =
+            idx % 3 === 1
+              ? 'offset-right'
+              : idx % 3 === 2
+              ? 'offset-left'
+              : '';
 
           return (
             <div
               key={unit.id}
-              className={`unit-card ${isRecommended ? 'recommended' : ''} ${
-                isCompleted ? 'completed' : ''
-              }`}
+              className={`path-step-row ${offsetClass} ${
+                isRecommended ? 'recommended' : ''
+              } ${isCompleted ? 'completed' : ''}`}
             >
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    fontSize: 'var(--text-sm)',
-                    fontWeight: 700,
-                    color: isRecommended
-                      ? 'var(--accent)'
-                      : isCompleted
-                      ? 'var(--cobalt)'
-                      : 'var(--ink-muted)',
-                  }}
-                >
-                  <span>
-                    {unit.tier} · {SKILL_LABELS[unit.focusSkill]}
-                  </span>
-                  <span className="tabular">+{unit.xpReward} XP</span>
-                </div>
-                <h2 className="h2-section" style={{ marginBottom: 0 }}>
-                  {unit.titleTr}
-                </h2>
-                <p className="body-text">{unit.subtitleTr}</p>
-              </div>
-
               <button
                 type="button"
-                className={isRecommended ? 'btn-primary' : 'btn-secondary'}
+                className="path-orb"
                 onClick={() => startUnit(unit)}
+                aria-label={`${unit.titleTr} dersini başlat`}
               >
-                {isCompleted ? (
-                  <>
-                    <CheckCircle2 size={18} />
-                    Tekrar Çöz
-                  </>
-                ) : (
-                  <>
-                    <Play size={18} />
-                    {isRecommended ? 'Önerilen Derse Başla' : 'Derse Başla'}
-                  </>
-                )}
+                {isCompleted ? <CheckCircle2 size={28} /> : <Play size={26} />}
               </button>
+
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '1rem',
+                }}
+              >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                  <span
+                    className="small-text tabular"
+                    style={{
+                      fontWeight: 700,
+                      color: isRecommended
+                        ? 'var(--accent)'
+                        : isCompleted
+                        ? 'var(--cobalt)'
+                        : 'var(--ink-muted)',
+                    }}
+                  >
+                    {unit.tier} · {SKILL_LABELS[unit.focusSkill]} · +{unit.xpReward} XP
+                  </span>
+                  <h2 className="h2-section" style={{ marginBottom: 0 }}>
+                    {unit.titleTr}
+                  </h2>
+                  <p className="body-text">{unit.subtitleTr}</p>
+                </div>
+
+                <button
+                  type="button"
+                  className={isRecommended ? 'btn-primary' : 'btn-secondary'}
+                  onClick={() => startUnit(unit)}
+                >
+                  {isCompleted
+                    ? 'Tekrar Et'
+                    : isRecommended
+                    ? 'Şimdi Başla'
+                    : 'Dersi Aç'}
+                </button>
+              </div>
             </div>
           );
         })}
