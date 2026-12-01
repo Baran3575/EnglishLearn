@@ -12,6 +12,7 @@ import {
 import { ExerciseItem, MatchingPair } from '../types/learning';
 import {
   createSpeechRecognizer,
+  getTierSpeechRate,
   isSpeechRecognitionSupported,
   playFeedbackSound,
   scorePronunciationMatch,
@@ -79,7 +80,10 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
     setWrongPairFlash(false);
   }, [exercise.id]);
 
-  const handlePlayAudio = (rate = 0.94) => {
+  const tierNormalRate = getTierSpeechRate(exercise.tier);
+  const tierSlowRate = Math.max(0.62, Number((tierNormalRate - 0.22).toFixed(2)));
+
+  const handlePlayAudio = (rate = tierNormalRate) => {
     if (!exercise.audioText) return;
     setIsSpeakingAudio(true);
     speakEnglish(exercise.audioText, rate, () => setIsSpeakingAudio(false));
@@ -221,23 +225,23 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
                 <button
                   type="button"
                   className="btn-secondary"
-                  onClick={() => handlePlayAudio(0.94)}
+                  onClick={() => handlePlayAudio(tierNormalRate)}
                 >
-                  <Volume2 size={18} />
+                  <Volume2 size={16} />
                   <span className={`waveform-bars ${isSpeakingAudio ? 'active' : ''}`}>
                     <span className="waveform-bar" />
                     <span className="waveform-bar" />
                     <span className="waveform-bar" />
                     <span className="waveform-bar" />
                   </span>
-                  {isSpeakingAudio ? 'Okunuyor' : 'Dinle'}
+                  {isSpeakingAudio ? 'Okunuyor' : `Dinle (${tierNormalRate}x)`}
                 </button>
                 <button
                   type="button"
                   className="btn-secondary"
-                  onClick={() => handlePlayAudio(0.68)}
+                  onClick={() => handlePlayAudio(tierSlowRate)}
                 >
-                  Yavaş 0.7x
+                  Yavaş ({tierSlowRate}x)
                 </button>
                 {exercise.kind === 'listening' && (
                   <button

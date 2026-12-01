@@ -1,3 +1,23 @@
+import { CefrTier } from '../types/learning';
+
+const TIER_SPEECH_RATE: Record<CefrTier, number> = {
+  A1: 0.78,
+  A2: 0.85,
+  'B1 Low': 0.90,
+  'B1 Mid': 0.94,
+  'B1 High': 0.98,
+  'B2 Low': 1.02,
+  'B2 Mid': 1.05,
+  'B2 High': 1.08,
+  'C1 Low': 1.12,
+  'C1 Mid': 1.15,
+  'C1 High': 1.18,
+};
+
+export function getTierSpeechRate(tier: CefrTier): number {
+  return TIER_SPEECH_RATE[tier] ?? 0.95;
+}
+
 interface NativeSpeechBridge {
   isAvailable: () => boolean;
   speak: (text: string, rate: number) => void;

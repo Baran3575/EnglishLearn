@@ -95,6 +95,8 @@ export interface ExerciseItem {
 export interface TeachCard {
   titleTr: string;
   summaryTr: string;
+  turkishTipTr: string;
+  commonMistakeTr: string;
   keyExpressionEn: string;
   phonetic: string;
   examples: Array<{ en: string; tr: string }>;
@@ -109,8 +111,12 @@ export interface PersonalizedLesson {
   exercises: ExerciseItem[];
 }
 
+export type MajorCefr = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
+
 export interface LessonUnit {
   id: string;
+  majorLevel: MajorCefr;
+  subLevel?: 'Low' | 'Mid' | 'High';
   titleTr: string;
   subtitleTr: string;
   tier: CefrTier;
