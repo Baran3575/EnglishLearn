@@ -6,7 +6,31 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#059669" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0c1017" />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('peraling_learner_v3');
+          var parsed = raw ? JSON.parse(raw) : null;
+          var theme = parsed && parsed.theme === 'light' ? 'light' : 'dark';
+          var chromeColor = theme === 'light' ? '#f5f7fa' : '#0c1017';
+          var root = document.documentElement;
+          if (root) {
+            root.setAttribute('data-theme', theme);
+            root.style.colorScheme = theme;
+          }
+          var schemeMeta = document.querySelector('meta[name="color-scheme"]');
+          if (schemeMeta) schemeMeta.setAttribute('content', theme);
+          var themeMeta = document.querySelector('meta[name="theme-color"]');
+          if (themeMeta) themeMeta.setAttribute('content', chromeColor);
+          var bridge = window.PeraNativeSpeech;
+          if (bridge && typeof bridge.setTheme === 'function') {
+            bridge.setTheme(theme);
+          }
+        } catch (_err) {}
+      })();
+    </script>
     <title>PeraLing: Türkçe Konuşanlar İçin İngilizce</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

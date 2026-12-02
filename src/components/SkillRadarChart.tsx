@@ -87,7 +87,7 @@ export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
             points={pts}
             fill="none"
             stroke="var(--border)"
-            strokeWidth={1.2}
+            strokeWidth={1}
           />
         );
       })}
@@ -103,7 +103,7 @@ export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
             y2={outer.y}
             stroke={item.skipped ? 'var(--ink-muted)' : 'var(--border)'}
             strokeOpacity={item.skipped ? 0.5 : 1}
-            strokeWidth={1.2}
+            strokeWidth={item.skipped ? 1.2 : 1}
             strokeDasharray={item.skipped ? '3.5 3.5' : undefined}
           />
         );
@@ -114,7 +114,7 @@ export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
           points={polygonPoints}
           fill="var(--accent-soft)"
           stroke="var(--accent)"
-          strokeWidth={2.5}
+          strokeWidth={2}
           strokeLinejoin="round"
         />
       )}
@@ -125,10 +125,10 @@ export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
             key={item.key}
             cx={item.point.x}
             cy={item.point.y}
-            r={4.5}
+            r={4}
             fill="var(--accent)"
             stroke="var(--surface)"
-            strokeWidth={2}
+            strokeWidth={1.75}
           />
         )
       )}
@@ -157,8 +157,8 @@ export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
             textAnchor={textAnchor}
             dominantBaseline="middle"
             fill={item.skipped ? 'var(--ink-muted)' : 'var(--ink)'}
-            fontSize="13"
-            fontWeight={item.skipped ? '600' : '700'}
+            fontSize="12"
+            fontWeight={item.skipped ? '500' : '600'}
             fontFamily="var(--font-sans)"
           >
             {item.label}
