@@ -1,10 +1,66 @@
 import {
   CEFR_EXAM_MAP,
   CefrTier,
+  ExerciseItem,
   LessonUnit,
   MajorCefr,
   PersonalizedLesson,
 } from '../types/learning';
+
+function deterministicShuffle(words: string[], seedStr: string): string[] {
+  const arr = [...words];
+  let seed = 0;
+  for (let i = 0; i < seedStr.length; i++) {
+    seed = (seed * 31 + seedStr.charCodeAt(i)) >>> 0;
+  }
+  for (let i = arr.length - 1; i > 0; i--) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const j = seed % (i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function enrichLesson(
+  lesson: PersonalizedLesson,
+  tier: CefrTier
+): PersonalizedLesson {
+  if (lesson.exercises.length >= 2) return lesson;
+  const ex = lesson.teach.examples[0];
+  if (!ex) return lesson;
+
+  const cleanEn = ex.en.replace(/[.!?]+$/, '').trim();
+  const words = cleanEn.split(/\s+/);
+
+  const reinforcement: ExerciseItem =
+    words.length >= 4 && words.length <= 11
+      ? {
+          id: `${lesson.id}-reinforce`,
+          kind: 'word_bank',
+          skill: lesson.focusSkill,
+          tier,
+          promptTr: `Öğrendiğin kalıbı cümleye dök: "${ex.tr}"`,
+          wordBank: deterministicShuffle(words, lesson.id),
+          correctAnswer: cleanEn,
+          explanationTr: lesson.teach.turkishTipTr,
+        }
+      : {
+          id: `${lesson.id}-reinforce`,
+          kind: 'speaking',
+          skill: 'speaking',
+          tier,
+          promptTr: `Öğrendiğin ifadeyi yüksek sesle tekrar et: "${ex.tr}"`,
+          promptEn: ex.en,
+          audioText: ex.en,
+          correctAnswer: ex.en,
+          explanationTr: lesson.teach.turkishTipTr,
+        };
+
+  return {
+    ...lesson,
+    exercises: [...lesson.exercises, reinforcement],
+  };
+}
 
 function makeSubtierUnit(params: {
   id: string;
@@ -25,7 +81,7 @@ function makeSubtierUnit(params: {
     tier: params.tier,
     ieltsBand: `IELTS ${exam.ielts}`,
     toeflRange: `TOEFL ${exam.toefl}`,
-    lessons: params.lessons,
+    lessons: params.lessons.map((l) => enrichLesson(l, params.tier)),
   };
 }
 

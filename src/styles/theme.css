@@ -1023,3 +1023,159 @@ input:focus-visible {
     height: 12px;
   }
 }
+
+/* Duolingo-style Winding SVG Map & Lesson Studio */
+.unit-banner {
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 0.95rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.duo-map-viewport {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.5rem 0.25rem 1.25rem;
+  scrollbar-width: thin;
+}
+
+.duo-map-canvas {
+  position: relative;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 0.75rem 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+}
+
+.duo-map-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.duo-map-step {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  transition: transform 160ms var(--ease-smooth);
+}
+
+.duo-map-step.align-center {
+  justify-content: center;
+}
+
+.duo-map-step.align-right {
+  padding-left: 26%;
+}
+
+.duo-map-step.align-left {
+  padding-right: 26%;
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.map-orb {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 22px;
+  border: 2px solid var(--border-strong);
+  background-color: var(--surface);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  box-shadow: 0 5px 0 var(--border-strong);
+  transition: transform 140ms var(--ease-smooth),
+    box-shadow 140ms var(--ease-smooth),
+    border-color 140ms var(--ease-smooth);
+}
+
+.map-orb:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 var(--border-strong);
+}
+
+.map-orb.active {
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  box-shadow: 0 5px 0 var(--border-strong), 0 0 0 6px var(--accent-soft);
+}
+
+.map-orb.done {
+  background-color: var(--correct-soft);
+  color: var(--correct-ink);
+  border-color: var(--correct);
+  box-shadow: 0 4px 0 var(--correct);
+}
+
+.map-orb.priority:not(.done):not(.active) {
+  border-color: var(--accent);
+}
+
+.map-node-label {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.5rem 0.75rem;
+  min-width: 155px;
+  max-width: 210px;
+  cursor: pointer;
+  box-shadow: var(--shadow-tab);
+  transition: border-color 140ms var(--ease-smooth),
+    background-color 140ms var(--ease-smooth);
+}
+
+.map-node-label:hover {
+  border-color: var(--accent);
+  background-color: var(--surface-tint);
+}
+
+.teach-spotlight {
+  background-color: var(--surface-tint);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.teach-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+
+@media (max-width: 640px) {
+  .teach-two-col {
+    grid-template-columns: 1fr;
+  }
+
+  .duo-map-step.align-right {
+    padding-left: 14%;
+  }
+
+  .duo-map-step.align-left {
+    padding-right: 14%;
+  }
+}
