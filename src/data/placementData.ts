@@ -1,8 +1,9 @@
-import { CefrTier, ExerciseItem, SkillKey } from '../types/learning';
+import { CEFR_EXAM_MAP, CefrTier, ExerciseItem, SkillKey } from '../types/learning';
 import { EXTRA_PLACEMENT_QUESTIONS } from './placementExtraBank';
 
 export interface PlacementQuestion extends ExerciseItem {
   tierWeight: number;
+  examTag?: string;
 }
 
 export const TIER_WEIGHTS: Record<CefrTier, number> = {
@@ -1089,7 +1090,13 @@ export const PLACEMENT_QUESTIONS: PlacementQuestion[] = [
 export const ALL_PLACEMENT_QUESTIONS: PlacementQuestion[] = [
   ...PLACEMENT_QUESTIONS,
   ...EXTRA_PLACEMENT_QUESTIONS,
-];
+].map((q) => {
+  const exam = CEFR_EXAM_MAP[q.tier];
+  return {
+    ...q,
+    examTag: `${q.tier} · IELTS ${exam.ielts} · TOEFL ${exam.toefl}`,
+  };
+});
 
 /**
  * Selects the next adaptive question from the 330-question pool:

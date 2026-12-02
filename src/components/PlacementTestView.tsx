@@ -328,7 +328,7 @@ export const PlacementTestView: React.FC<PlacementTestViewProps> = ({
                 {usedExtraRound ? ' (Ek 15 Netleştirme)' : ''}
               </span>
               <span className="small-text tabular" style={{ fontWeight: 700 }}>
-                Düzey: {currentQuestion.tier}
+                {currentQuestion.examTag ?? currentQuestion.tier}
               </span>
             </div>
             <div className="progress-track">
