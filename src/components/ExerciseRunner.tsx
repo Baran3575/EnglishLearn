@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Eye,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { ExerciseItem, MatchingPair } from '../types/learning';
 import {
+  RecognizerHandle,
   createSpeechRecognizer,
   getTierSpeechRate,
   isSpeechRecognitionSupported,
@@ -58,6 +59,8 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
   const [wrongPairFlash, setWrongPairFlash] = useState(false);
 
   const [isSpeakingAudio, setIsSpeakingAudio] = useState(false);
+  const micBusyRef = useRef(false);
+  const recognizerRef = useRef<RecognizerHandle | null>(null);
 
   const shuffledEnPairs = useMemo<MatchingPair[]>(() => {
     if (!exercise.pairs) return [];
@@ -65,6 +68,15 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
   }, [exercise.pairs]);
 
   useEffect(() => {
+    if (recognizerRef.current) {
+      try {
+        recognizerRef.current.stop();
+      } catch {
+        // Ignore recognizer stop errors during exercise reset
+      }
+      recognizerRef.current = null;
+    }
+    micBusyRef.current = false;
     setSelectedOption(null);
     setSelectedWordIndices([]);
     setChecked(false);
@@ -78,6 +90,18 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
     setSelectedEn(null);
     setMatchedIds([]);
     setWrongPairFlash(false);
+
+    return () => {
+      if (recognizerRef.current) {
+        try {
+          recognizerRef.current.stop();
+        } catch {
+          // Ignore recognizer cleanup errors on unmount
+        }
+        recognizerRef.current = null;
+      }
+      micBusyRef.current = false;
+    };
   }, [exercise.id]);
 
   const tierNormalRate = getTierSpeechRate(exercise.tier);
@@ -111,6 +135,17 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
   ]);
 
   const handleCheck = () => {
+    if (recognizerRef.current) {
+      try {
+        recognizerRef.current.stop();
+      } catch {
+        // Ignore recognizer stop errors on check
+      }
+      recognizerRef.current = null;
+    }
+    micBusyRef.current = false;
+    setIsListeningMic(false);
+
     let ok = false;
     if (exercise.kind === 'word_bank') {
       ok =
@@ -130,6 +165,9 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
   };
 
   const handleStartMic = () => {
+    if (checked || isListeningMic || micBusyRef.current) {
+      return;
+    }
     setSpeechError(null);
     if (!isSpeechRecognitionSupported()) {
       setSpeechError(
@@ -144,6 +182,9 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
         setPronunciationScore(match.score);
       },
       onError: (err) => {
+        micBusyRef.current = false;
+        recognizerRef.current = null;
+        setIsListeningMic(false);
         setSpeechError(
           err === 'not-allowed'
             ? 'Mikrofon izni verilmedi. İzin verebilir veya bu adımı atlayabilirsin.'
@@ -151,12 +192,23 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
         );
       },
       onEnd: () => {
+        micBusyRef.current = false;
+        recognizerRef.current = null;
         setIsListeningMic(false);
       },
     });
     if (recognizer) {
-      setIsListeningMic(true);
-      recognizer.start();
+      try {
+        micBusyRef.current = true;
+        recognizerRef.current = recognizer;
+        setIsListeningMic(true);
+        recognizer.start();
+      } catch {
+        micBusyRef.current = false;
+        recognizerRef.current = null;
+        setIsListeningMic(false);
+        setSpeechError('Mikrofon başlatılamadı. Tekrar deneyebilir veya atlayabilirsin.');
+      }
     }
   };
 
@@ -309,10 +361,10 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
                       <span>{opt}</span>
                     </span>
                     {checked && opt === exercise.correctAnswer && (
-                      <Check size={18} color="var(--correct)" />
+                      <Check size={18} color="var(--correct-ink)" />
                     )}
                     {checked && isSelected && opt !== exercise.correctAnswer && (
-                      <X size={18} color="var(--wrong)" />
+                      <X size={18} color="var(--wrong-ink)" />
                     )}
                   </button>
                 );
@@ -341,7 +393,7 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
                     key={`${idx}-${pos}`}
                     type="button"
                     disabled={checked}
-                    className="word-chip"
+                    className="word-chip placed"
                     onClick={() =>
                       setSelectedWordIndices((prev) =>
                         prev.filter((_, i) => i !== pos)
@@ -362,7 +414,7 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
                     key={`${word}-${idx}`}
                     type="button"
                     disabled={used || checked}
-                    className="word-chip"
+                    className={`word-chip ${used ? 'used' : ''}`}
                     onClick={() =>
                       setSelectedWordIndices((prev) => [...prev, idx])
                     }
@@ -390,8 +442,9 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center' }}>
               <button
                 type="button"
-                disabled={checked || isListeningMic}
-                className="btn-primary"
+                disabled={checked}
+                aria-pressed={isListeningMic}
+                className={`btn-primary ${isListeningMic ? 'is-recording' : ''}`}
                 onClick={handleStartMic}
               >
                 <Mic size={18} />
@@ -511,7 +564,7 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
               flexWrap: 'wrap',
             }}
           >
-            <strong style={{ color: isCorrect ? 'var(--correct)' : 'var(--wrong)' }}>
+            <strong style={{ color: isCorrect ? 'var(--correct-ink)' : 'var(--wrong-ink)' }}>
               {isCorrect ? 'Doğru yanıt!' : `Doğru: ${exercise.correctAnswer}`}
             </strong>
             <button

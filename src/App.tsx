@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import {
   Brain,
   Compass,
@@ -14,6 +14,7 @@ import { ProfileView } from './components/ProfileView';
 import { ReviewDeckView } from './components/ReviewDeckView';
 import { ALL_PLACEMENT_QUESTIONS } from './data/placementData';
 import { createMemoryCard, reviewMemoryCard } from './engine/memoryEngine';
+import { syncThemeChrome } from './engine/themeChrome';
 import {
   ExerciseItem,
   LearnerState,
@@ -81,8 +82,11 @@ export const App: React.FC = () => {
     getInitialState().placement ? 'learn' : 'placement'
   );
 
+  useLayoutEffect(() => {
+    syncThemeChrome(learner.theme);
+  }, [learner.theme]);
+
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', learner.theme);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(learner));
     } catch {

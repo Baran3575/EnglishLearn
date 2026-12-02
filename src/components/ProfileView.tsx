@@ -163,8 +163,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </button>
           <button
             type="button"
-            className="btn-ghost"
-            style={{ color: 'var(--wrong)' }}
+            className="btn-ghost btn-ghost-danger"
             onClick={onResetAll}
           >
             <RotateCcw size={15} />

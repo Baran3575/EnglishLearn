@@ -255,9 +255,9 @@ export const PlacementTestView: React.FC<PlacementTestViewProps> = ({
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', cursor: 'pointer' }}>
                 <input
                   type="checkbox"
+                  className="pref-checkbox"
                   checked={skipAllListening}
                   onChange={(e) => setSkipAllListening(e.target.checked)}
-                  style={{ width: 17, height: 17, accentColor: 'var(--accent)' }}
                 />
                 <Headphones size={17} />
                 <span className="small-text" style={{ color: 'var(--ink)' }}>
@@ -267,9 +267,9 @@ export const PlacementTestView: React.FC<PlacementTestViewProps> = ({
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', cursor: 'pointer' }}>
                 <input
                   type="checkbox"
+                  className="pref-checkbox"
                   checked={skipAllSpeaking}
                   onChange={(e) => setSkipAllSpeaking(e.target.checked)}
-                  style={{ width: 17, height: 17, accentColor: 'var(--accent)' }}
                 />
                 <Mic size={17} />
                 <span className="small-text" style={{ color: 'var(--ink)' }}>
