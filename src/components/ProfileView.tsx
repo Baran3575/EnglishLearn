@@ -128,12 +128,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <span className="small-text" style={{ fontWeight: 700, color: 'var(--ink)' }}>
               Günlük XP Hedefi
             </span>
-            <div className="nav-segmented" style={{ width: 'fit-content' }}>
+            <div
+              className="nav-segmented xp-goal-selector"
+              role="group"
+              aria-label="Günlük XP hedefi"
+            >
               {[30, 60, 100].map((goal) => (
                 <button
                   key={goal}
                   type="button"
                   className={`nav-tab tabular ${learner.dailyGoalXp === goal ? 'active' : ''}`}
+                  aria-pressed={learner.dailyGoalXp === goal}
                   onClick={() => onChangeDailyGoal(goal)}
                 >
                   {goal} XP
