@@ -476,57 +476,53 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
         )}
 
         {exercise.kind === 'matching' && exercise.pairs && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {exercise.pairs.map((pair) => {
-                const done = matchedIds.includes(pair.id);
-                const active = selectedTr === pair.id;
-                return (
+          <div className="matching-grid">
+            {exercise.pairs.map((trPair, idx) => {
+              const enPair = shuffledEnPairs[idx];
+              const trDone = matchedIds.includes(trPair.id);
+              const trActive = selectedTr === trPair.id;
+              const enDone = enPair ? matchedIds.includes(enPair.id) : false;
+              const enActive = enPair ? selectedEn === enPair.id : false;
+
+              return (
+                <React.Fragment key={trPair.id}>
                   <button
-                    key={`tr-${pair.id}`}
                     type="button"
-                    disabled={done}
+                    disabled={trDone}
                     className={`option-tile ${
-                      done
+                      trDone
                         ? 'correct'
-                        : active
+                        : trActive
                         ? wrongPairFlash
                           ? 'wrong'
                           : 'selected'
                         : ''
                     }`}
-                    onClick={() => handlePairClick('tr', pair.id)}
+                    onClick={() => handlePairClick('tr', trPair.id)}
                   >
-                    <span>{pair.tr}</span>
+                    <span>{trPair.tr}</span>
                   </button>
-                );
-              })}
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {shuffledEnPairs.map((pair) => {
-                const done = matchedIds.includes(pair.id);
-                const active = selectedEn === pair.id;
-                return (
-                  <button
-                    key={`en-${pair.id}`}
-                    type="button"
-                    disabled={done}
-                    className={`option-tile ${
-                      done
-                        ? 'correct'
-                        : active
-                        ? wrongPairFlash
-                          ? 'wrong'
-                          : 'selected'
-                        : ''
-                    }`}
-                    onClick={() => handlePairClick('en', pair.id)}
-                  >
-                    <span>{pair.en}</span>
-                  </button>
-                );
-              })}
-            </div>
+                  {enPair && (
+                    <button
+                      type="button"
+                      disabled={enDone}
+                      className={`option-tile ${
+                        enDone
+                          ? 'correct'
+                          : enActive
+                          ? wrongPairFlash
+                            ? 'wrong'
+                            : 'selected'
+                          : ''
+                      }`}
+                      onClick={() => handlePairClick('en', enPair.id)}
+                    >
+                      <span>{enPair.en}</span>
+                    </button>
+                  )}
+                </React.Fragment>
+              );
+            })}
           </div>
         )}
       </div>
