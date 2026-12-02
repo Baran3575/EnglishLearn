@@ -245,6 +245,20 @@ input:focus-visible {
   box-shadow: var(--shadow-tab);
 }
 
+.nav-segmented-block {
+  display: flex;
+  width: 100%;
+}
+
+.nav-segmented-block .nav-tab {
+  flex: 1;
+  justify-content: center;
+}
+
+.xp-goal-selector {
+  width: fit-content;
+}
+
 .topbar-actions {
   display: flex;
   align-items: center;
@@ -837,7 +851,35 @@ input:focus-visible {
 }
 
 @media (max-width: 768px) {
-  .nav-segmented.desktop-only {
+  .nav-segmented {
+    display: flex;
+    max-width: 100%;
+    padding: 0.18rem;
+    gap: 0.15rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .nav-segmented::-webkit-scrollbar {
+    display: none;
+  }
+
+  .xp-goal-selector {
+    width: 100%;
+  }
+
+  .nav-tab,
+  .nav-segmented .nav-tab {
+    flex: 1 0 auto;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.4rem 0.45rem;
+  }
+
+  .topbar .nav-segmented,
+  .nav-segmented.topbar-nav {
     display: none;
   }
 

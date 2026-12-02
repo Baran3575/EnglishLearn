@@ -236,7 +236,7 @@ export const App: React.FC = () => {
             PeraLing
           </button>
 
-          <nav className="nav-segmented desktop-only" aria-label="Ana menü">
+          <nav className="nav-segmented topbar-nav" aria-label="Ana menü">
             {navItems.map((item) => (
               <button
                 key={item.key}

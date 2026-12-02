@@ -375,13 +375,17 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
           </div>
 
           {/* Major CEFR Level Selector (A1..C1) */}
-          <div className="nav-segmented" style={{ width: '100%' }}>
+          <div
+            className="nav-segmented nav-segmented-block"
+            role="group"
+            aria-label="CEFR seviye seçici"
+          >
             {MAJOR_LEVELS.map((lvl) => (
               <button
                 key={lvl}
                 type="button"
                 className={`nav-tab ${majorLevel === lvl ? 'active' : ''}`}
-                style={{ flex: 1, justifyContent: 'center' }}
+                aria-pressed={majorLevel === lvl}
                 onClick={() => setMajorLevel(lvl)}
               >
                 {lvl}
@@ -391,13 +395,17 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
 
           {/* Sub-level Selector (Low / Mid / High) for B1, B2, C1 */}
           {hasSubLevels && (
-            <div className="nav-segmented" style={{ width: '100%' }}>
+            <div
+              className="nav-segmented nav-segmented-block"
+              role="group"
+              aria-label={`${majorLevel} alt seviye seçici`}
+            >
               {SUB_LEVELS.map((sub) => (
                 <button
                   key={sub}
                   type="button"
                   className={`nav-tab ${subLevel === sub ? 'active' : ''}`}
-                  style={{ flex: 1, justifyContent: 'center' }}
+                  aria-pressed={subLevel === sub}
                   onClick={() => setSubLevel(sub)}
                 >
                   {majorLevel} {sub}
