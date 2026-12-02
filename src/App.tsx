@@ -14,6 +14,11 @@ import { ProfileView } from './components/ProfileView';
 import { ReviewDeckView } from './components/ReviewDeckView';
 import { ALL_PLACEMENT_QUESTIONS } from './data/placementData';
 import { createMemoryCard, reviewMemoryCard } from './engine/memoryEngine';
+import {
+  stopActiveRecognition,
+  stopSpeech,
+  suspendAudioContext,
+} from './engine/speechEngine';
 import { syncThemeChrome } from './engine/themeChrome';
 import {
   ExerciseItem,
@@ -93,6 +98,32 @@ export const App: React.FC = () => {
       // Ignore storage quota errors
     }
   }, [learner]);
+
+  useEffect(() => {
+    stopSpeech();
+    stopActiveRecognition();
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (!learner.soundEnabled) {
+      stopSpeech();
+      stopActiveRecognition();
+      suspendAudioContext();
+    }
+  }, [learner.soundEnabled]);
+
+  useEffect(() => {
+    return () => {
+      stopSpeech();
+      stopActiveRecognition();
+    };
+  }, []);
+
+  const handleSelectTab = (nextTab: TabKey) => {
+    stopSpeech();
+    stopActiveRecognition();
+    setActiveTab(nextTab);
+  };
 
   const handleToggleTheme = () => {
     setLearner((prev) => ({
@@ -198,6 +229,8 @@ export const App: React.FC = () => {
   };
 
   const handleResetAll = () => {
+    stopSpeech();
+    stopActiveRecognition();
     localStorage.removeItem(STORAGE_KEY);
     setLearner({
       theme: learner.theme,
@@ -230,7 +263,7 @@ export const App: React.FC = () => {
           <button
             type="button"
             className="brand-wordmark"
-            onClick={() => setActiveTab('learn')}
+            onClick={() => handleSelectTab('learn')}
           >
             <span className="brand-mark">P</span>
             PeraLing
@@ -242,7 +275,7 @@ export const App: React.FC = () => {
                 key={item.key}
                 type="button"
                 className={`nav-tab ${activeTab === item.key ? 'active' : ''}`}
-                onClick={() => setActiveTab(item.key)}
+                onClick={() => handleSelectTab(item.key)}
               >
                 {item.icon}
                 {item.label}
@@ -274,7 +307,7 @@ export const App: React.FC = () => {
         {activeTab === 'learn' && (
           <LearningPathView
             learner={learner}
-            onStartPlacement={() => setActiveTab('placement')}
+            onStartPlacement={() => handleSelectTab('placement')}
             onCompleteLesson={handleCompleteLesson}
           />
         )}
@@ -285,7 +318,7 @@ export const App: React.FC = () => {
             existingPlacement={learner.placement}
             seenPlacementIds={learner.seenPlacementIds}
             onFinishPlacement={handleFinishPlacement}
-            onGoToPath={() => setActiveTab('learn')}
+            onGoToPath={() => handleSelectTab('learn')}
           />
         )}
 
@@ -293,7 +326,7 @@ export const App: React.FC = () => {
           <ReviewDeckView
             learner={learner}
             onReviewCard={handleReviewCard}
-            onGoToPath={() => setActiveTab('learn')}
+            onGoToPath={() => handleSelectTab('learn')}
           />
         )}
 
@@ -304,12 +337,20 @@ export const App: React.FC = () => {
               setLearner((prev) => ({ ...prev, dailyGoalXp: xp }))
             }
             onToggleSound={() =>
-              setLearner((prev) => ({
-                ...prev,
-                soundEnabled: !prev.soundEnabled,
-              }))
+              setLearner((prev) => {
+                const nextSoundEnabled = !prev.soundEnabled;
+                if (!nextSoundEnabled) {
+                  stopSpeech();
+                  stopActiveRecognition();
+                  suspendAudioContext();
+                }
+                return {
+                  ...prev,
+                  soundEnabled: nextSoundEnabled,
+                };
+              })
             }
-            onRetakePlacement={() => setActiveTab('placement')}
+            onRetakePlacement={() => handleSelectTab('placement')}
             onResetAll={handleResetAll}
           />
         )}
@@ -321,7 +362,7 @@ export const App: React.FC = () => {
             key={item.key}
             type="button"
             className={`mobile-nav-btn ${activeTab === item.key ? 'active' : ''}`}
-            onClick={() => setActiveTab(item.key)}
+            onClick={() => handleSelectTab(item.key)}
           >
             {item.icon}
             <span>{item.label}</span>

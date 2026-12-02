@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Award, CheckCircle2, Headphones, Mic, Play } from 'lucide-react';
 import {
   ALL_PLACEMENT_QUESTIONS,
@@ -10,6 +10,7 @@ import {
   shouldTriggerExtraRound,
   tierIndex,
 } from '../engine/memoryEngine';
+import { stopActiveRecognition, stopSpeech } from '../engine/speechEngine';
 import { PlacementResult, SKILL_LABELS, SkillKey } from '../types/learning';
 import { ExerciseRunner } from './ExerciseRunner';
 import { SkillRadarChart } from './SkillRadarChart';
@@ -70,7 +71,18 @@ export const PlacementTestView: React.FC<PlacementTestViewProps> = ({
     existingPlacement
   );
 
+  useEffect(() => {
+    stopSpeech();
+    stopActiveRecognition();
+    return () => {
+      stopSpeech();
+      stopActiveRecognition();
+    };
+  }, [stage, currentQuestion?.id]);
+
   const startTest = () => {
+    stopSpeech();
+    stopActiveRecognition();
     const startWeight = existingPlacement
       ? Math.max(1, tierIndex(existingPlacement.tier) + 1)
       : 4;
@@ -114,6 +126,8 @@ export const PlacementTestView: React.FC<PlacementTestViewProps> = ({
     unknown?: boolean;
     skill: SkillKey;
   }) => {
+    stopSpeech();
+    stopActiveRecognition();
     if (!currentQuestion) return;
 
     const nextSkillTotal = { ...skillTotal };
@@ -222,7 +236,7 @@ export const PlacementTestView: React.FC<PlacementTestViewProps> = ({
 
     return (
       <div className="view-fit">
-        <div className="stage-panel fill-pane">
+        <div key="placement-intro" className="stage-panel fill-pane motion-enter">
           <div className="scroll-pane" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <div>
               <h1 className="h1-hero">Adaptif Seviye Belirleme</h1>
@@ -298,7 +312,7 @@ export const PlacementTestView: React.FC<PlacementTestViewProps> = ({
 
     return (
       <div className="view-fit">
-        <div className="stage-panel fill-pane">
+        <div key="placement-running" className="stage-panel fill-pane motion-enter">
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', flexShrink: 0 }}>
             <div
               style={{
@@ -339,7 +353,7 @@ export const PlacementTestView: React.FC<PlacementTestViewProps> = ({
 
   return (
     <div className="view-fit">
-      <div className="stage-panel fill-pane">
+      <div key="placement-result" className="stage-panel fill-pane motion-enter">
         <div className="scroll-pane" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div className="editorial-split">
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
@@ -402,14 +416,26 @@ export const PlacementTestView: React.FC<PlacementTestViewProps> = ({
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', flexShrink: 0 }}>
-          <button type="button" className="btn-primary" onClick={onGoToPath}>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => {
+              stopSpeech();
+              stopActiveRecognition();
+              onGoToPath();
+            }}
+          >
             <CheckCircle2 size={18} />
             Kişisel Derslere Git
           </button>
           <button
             type="button"
             className="btn-secondary"
-            onClick={() => setStage('intro')}
+            onClick={() => {
+              stopSpeech();
+              stopActiveRecognition();
+              setStage('intro');
+            }}
           >
             Yeni Sorularla Tekrar Ölç
           </button>

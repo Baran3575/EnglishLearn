@@ -329,12 +329,27 @@ input:focus-visible {
 @keyframes panelEnter {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translate3d(0, 6px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
+}
+
+@keyframes motionEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.motion-enter {
+  animation: motionEnter 160ms var(--ease-smooth);
 }
 
 .stage-panel {
@@ -346,7 +361,103 @@ input:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 1.15rem;
-  animation: panelEnter 220ms var(--ease-smooth);
+  animation: panelEnter 165ms var(--ease-smooth);
+}
+
+/* Reserved Slots for Flashcard Review & Exercise Feedback */
+.review-card-band {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: center;
+  gap: 0.85rem;
+  padding: 1.75rem 1.25rem;
+}
+
+.review-prompt-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.65rem;
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.review-reveal-slot {
+  width: 100%;
+  min-height: 7.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.review-meaning-content {
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.review-grade-slot {
+  width: 100%;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+}
+
+.review-grade-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.review-grade-grid .option-tile {
+  justify-content: center;
+  padding: 0.65rem 0.45rem;
+  min-height: 44px;
+}
+
+.exercise-runner {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.exercise-footer-slot {
+  min-height: 6.6rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.exercise-action-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+}
+
+.exercise-feedback-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  width: 100%;
+}
+
+.option-status-slot {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
 }
 
 .inset-band {
@@ -451,7 +562,7 @@ input:focus-visible {
 .btn-primary.is-recording:hover:not(:disabled) {
   background-color: var(--recording-bg);
   color: var(--ink);
-  border: 1.5px solid var(--wrong);
+  border: 1px solid var(--wrong);
   box-shadow: 0 0 0 3px var(--wrong-soft);
   cursor: pointer;
   transform: none;
@@ -488,6 +599,11 @@ input:focus-visible {
   color: var(--ink);
 }
 
+.btn-secondary.is-speaking {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+}
+
 .btn-secondary:disabled {
   opacity: 0.42;
   cursor: not-allowed;
@@ -511,13 +627,18 @@ input:focus-visible {
     color 150ms var(--ease-smooth);
 }
 
-.btn-ghost:hover {
+.btn-ghost:hover:not(:disabled) {
   background-color: var(--surface-tint);
   color: var(--ink);
 }
 
-.btn-ghost:active {
+.btn-ghost:active:not(:disabled) {
   color: var(--ink);
+}
+
+.btn-ghost:disabled {
+  opacity: 0.42;
+  cursor: default;
 }
 
 .btn-ghost-danger {
@@ -755,7 +876,10 @@ input:focus-visible {
   width: 2.5px;
   border-radius: 2px;
   background-color: currentColor;
-  height: 4px;
+  height: 14px;
+  transform: scaleY(0.3);
+  transform-origin: center;
+  will-change: transform;
 }
 
 .waveform-bars.active .waveform-bar:nth-child(1) {
@@ -773,10 +897,10 @@ input:focus-visible {
 
 @keyframes wavePulse {
   0%, 100% {
-    height: 4px;
+    transform: scaleY(0.3);
   }
   50% {
-    height: 14px;
+    transform: scaleY(1);
   }
 }
 
@@ -926,6 +1050,23 @@ input:focus-visible {
     gap: 0.95rem;
   }
 
+  .review-card-band {
+    padding: 1.35rem 0.95rem;
+  }
+
+  .review-reveal-slot {
+    min-height: 8.5rem;
+  }
+
+  .review-grade-grid {
+    gap: 0.38rem;
+  }
+
+  .review-grade-grid .option-tile {
+    padding: 0.6rem 0.3rem;
+    font-size: var(--text-sm);
+  }
+
   .editorial-split {
     grid-template-columns: 1fr;
   }
@@ -999,28 +1140,6 @@ input:focus-visible {
   .mobile-nav-btn.active {
     color: var(--accent);
     background-color: var(--accent-soft);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0.01ms !important;
-    animation: none !important;
-  }
-
-  .waveform-bars.active .waveform-bar:nth-child(1) {
-    height: 7px;
-  }
-  .waveform-bars.active .waveform-bar:nth-child(2) {
-    height: 13px;
-  }
-  .waveform-bars.active .waveform-bar:nth-child(3) {
-    height: 9px;
-  }
-  .waveform-bars.active .waveform-bar:nth-child(4) {
-    height: 12px;
   }
 }
 
@@ -1177,5 +1296,27 @@ input:focus-visible {
 
   .duo-map-step.align-left {
     padding-right: 14%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .waveform-bars.active .waveform-bar:nth-child(1) {
+    transform: scaleY(0.5);
+  }
+  .waveform-bars.active .waveform-bar:nth-child(2) {
+    transform: scaleY(0.92);
+  }
+  .waveform-bars.active .waveform-bar:nth-child(3) {
+    transform: scaleY(0.65);
+  }
+  .waveform-bars.active .waveform-bar:nth-child(4) {
+    transform: scaleY(0.85);
   }
 }
