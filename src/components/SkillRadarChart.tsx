@@ -2,7 +2,7 @@ import React from 'react';
 import { SkillKey } from '../types/learning';
 
 interface SkillRadarChartProps {
-  skillScores: Record<SkillKey, number>;
+  skillScores: Partial<Record<SkillKey, number | null>>;
 }
 
 const AXES: Array<{ key: SkillKey; label: string }> = [
@@ -16,14 +16,19 @@ const AXES: Array<{ key: SkillKey; label: string }> = [
 export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
   skillScores,
 }) => {
-  const size = 220;
-  const cx = size / 2;
-  const cy = size / 2;
-  const radius = 72;
+  const width = 300;
+  const height = 224;
+  const cx = width / 2;
+  const cy = 114;
+  const radius = 68;
+
+  const getAngle = (index: number) =>
+    (Math.PI * 2 * index) / AXES.length - Math.PI / 2;
 
   const getPoint = (index: number, pct: number) => {
-    const angle = (Math.PI * 2 * index) / AXES.length - Math.PI / 2;
-    const r = (Math.max(12, pct) / 100) * radius;
+    const angle = getAngle(index);
+    const clamped = Math.min(100, Math.max(0, pct));
+    const r = (clamped / 100) * radius;
     return {
       x: cx + r * Math.cos(angle),
       y: cy + r * Math.sin(angle),
@@ -32,21 +37,44 @@ export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
 
   const rings = [25, 50, 75, 100];
 
-  const dataPoints = AXES.map((axis, idx) => {
+  const axisData = AXES.map((axis, idx) => {
     const raw = skillScores[axis.key];
-    const value = raw < 0 ? 35 : raw;
-    return getPoint(idx, value);
+    const skipped = raw == null || Number.isNaN(raw) || raw < 0;
+    const clamped = skipped ? 0 : Math.min(100, Math.max(0, raw));
+    const displayScore = Math.round(clamped);
+    return {
+      ...axis,
+      idx,
+      skipped,
+      score: clamped,
+      displayScore,
+      point: getPoint(idx, clamped),
+    };
   });
 
-  const polygonPoints = dataPoints.map((p) => `${p.x},${p.y}`).join(' ');
+  const hasEvaluatedSkill = axisData.some((item) => !item.skipped);
+  const polygonPoints = axisData
+    .map((item) => `${item.point.x},${item.point.y}`)
+    .join(' ');
+  const ariaSummary = axisData
+    .map(
+      (item) =>
+        `${item.label}: ${item.skipped ? 'Atlandı' : `%${item.displayScore}`}`
+    )
+    .join(', ');
 
   return (
     <svg
-      viewBox={`0 0 ${size} ${size}`}
+      viewBox={`0 0 ${width} ${height}`}
       width="100%"
-      style={{ maxWidth: 220, display: 'block', margin: '0 auto' }}
+      style={{
+        maxWidth: width,
+        height: 'auto',
+        display: 'block',
+        margin: '0 auto',
+      }}
       role="img"
-      aria-label="5 boyutlu beceri profili radarı"
+      aria-label={`5 boyutlu beceri profili radarı — ${ariaSummary}`}
     >
       {rings.map((ring) => {
         const pts = AXES.map((_, idx) => {
@@ -64,59 +92,87 @@ export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
         );
       })}
 
-      {AXES.map((_, idx) => {
-        const outer = getPoint(idx, 100);
+      {axisData.map((item) => {
+        const outer = getPoint(item.idx, 100);
         return (
           <line
-            key={idx}
+            key={item.key}
             x1={cx}
             y1={cy}
             x2={outer.x}
             y2={outer.y}
-            stroke="var(--border)"
+            stroke={item.skipped ? 'var(--ink-muted)' : 'var(--border)'}
+            strokeOpacity={item.skipped ? 0.5 : 1}
             strokeWidth={1.2}
+            strokeDasharray={item.skipped ? '3.5 3.5' : undefined}
           />
         );
       })}
 
-      <polygon
-        points={polygonPoints}
-        fill="var(--accent-soft)"
-        stroke="var(--accent)"
-        strokeWidth={2.5}
-        strokeLinejoin="round"
-      />
-
-      {dataPoints.map((p, idx) => (
-        <circle
-          key={idx}
-          cx={p.x}
-          cy={p.y}
-          r={4.5}
-          fill="var(--accent)"
-          stroke="var(--surface)"
-          strokeWidth={2}
+      {hasEvaluatedSkill && (
+        <polygon
+          points={polygonPoints}
+          fill="var(--accent-soft)"
+          stroke="var(--accent)"
+          strokeWidth={2.5}
+          strokeLinejoin="round"
         />
-      ))}
+      )}
 
-      {AXES.map((axis, idx) => {
-        const angle = (Math.PI * 2 * idx) / AXES.length - Math.PI / 2;
-        const labelRadius = radius + 24;
-        const lx = cx + labelRadius * Math.cos(angle);
-        const ly = cy + labelRadius * Math.sin(angle);
+      {axisData.map((item) =>
+        item.skipped ? null : (
+          <circle
+            key={item.key}
+            cx={item.point.x}
+            cy={item.point.y}
+            r={4.5}
+            fill="var(--accent)"
+            stroke="var(--surface)"
+            strokeWidth={2}
+          />
+        )
+      )}
+
+      {axisData.map((item) => {
+        const angle = getAngle(item.idx);
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        const textAnchor: 'start' | 'end' | 'middle' =
+          cos > 0.25 ? 'start' : cos < -0.25 ? 'end' : 'middle';
+
+        const labelRadius = sin > 0.5 ? radius + 16 : radius + 13;
+        const lx = cx + labelRadius * cos;
+        let ly = cy + labelRadius * sin;
+        if (sin < -0.8) {
+          ly = cy - (item.skipped ? radius + 27 : radius + 16);
+        } else if (item.skipped && sin < 0) {
+          ly -= 5;
+        }
+
         return (
           <text
-            key={axis.key}
+            key={item.key}
             x={lx}
             y={ly}
-            textAnchor="middle"
+            textAnchor={textAnchor}
             dominantBaseline="middle"
-            fill="var(--ink)"
+            fill={item.skipped ? 'var(--ink-muted)' : 'var(--ink)'}
             fontSize="13"
-            fontWeight="700"
+            fontWeight={item.skipped ? '600' : '700'}
             fontFamily="var(--font-sans)"
           >
-            {axis.label}
+            {item.label}
+            {item.skipped && (
+              <tspan
+                x={lx}
+                dy="13"
+                fontSize="11"
+                fontWeight="500"
+                fill="var(--ink-muted)"
+              >
+                Atlandı
+              </tspan>
+            )}
           </text>
         );
       })}
