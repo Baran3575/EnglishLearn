@@ -474,7 +474,7 @@ const UnitMapSection: React.FC<UnitMapSectionProps> = ({
                           Adım {idx + 1} · {SKILL_LABELS[lesson.focusSkill]}
                         </span>
                         <span className="unit-cefr-pill tabular">
-                          +{lesson.xpReward} XP
+                          {lesson.exercises.length} Soru · +{lesson.xpReward} XP
                         </span>
                         {done && (
                           <span className="map-micro-tag done">
@@ -635,6 +635,7 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
   const [results, setResults] = useState<
     Array<{ item: ExerciseItem; correct: boolean }>
   >([]);
+  const [lastEarnedXp, setLastEarnedXp] = useState<number>(0);
 
   const completedSet = useMemo(
     () => new Set(learner.completedLessonIds),
@@ -737,6 +738,7 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
       setPhase('teach');
       setExerciseIdx(0);
       setResults([]);
+      setLastEarnedXp(lesson.xpReward);
     },
     []
   );
@@ -791,6 +793,7 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
         10,
         Math.round(activeLesson.xpReward * (0.5 + ratio * 0.5))
       );
+      setLastEarnedXp(xpEarned);
       playFeedbackSound('complete', learner.soundEnabled);
       onCompleteLesson({
         lesson: activeLesson,
@@ -804,6 +807,10 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
   if (activeLessonRun) {
     const { lesson: activeLesson, unit: currentUnit } = activeLessonRun;
     const unitRate = getTierSpeechRate(currentUnit.tier);
+    const totalSteps = activeLesson.exercises.length + 1;
+    const currentStep = phase === 'teach' ? 1 : exerciseIdx + 2;
+    const studioProgress =
+      phase === 'done' ? 100 : Math.round((currentStep / totalSteps) * 100);
 
     if (phase === 'teach') {
       return (
@@ -812,58 +819,72 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
             <div
               style={{
                 display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: '0.5rem',
-                flexWrap: 'wrap',
+                flexDirection: 'column',
+                gap: '0.45rem',
+                flexShrink: 0,
               }}
             >
-              <button
-                type="button"
-                className="btn-ghost"
-                style={{ minHeight: '44px' }}
-                onClick={() => setActiveLessonRun(null)}
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  flexWrap: 'wrap',
+                }}
               >
-                <ArrowLeft size={16} />
-                Haritaya Dön
-              </button>
-              <span
-                className="small-text"
-                style={{ fontWeight: 700, color: 'var(--ink)' }}
-              >
-                {currentUnit.tier} · {SKILL_LABELS[activeLesson.focusSkill]}
-              </span>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  style={{ minHeight: '44px' }}
+                  onClick={() => setActiveLessonRun(null)}
+                >
+                  <ArrowLeft size={16} />
+                  Haritaya Dön
+                </button>
+                <span
+                  className="small-text tabular"
+                  style={{ fontWeight: 700, color: 'var(--ink)' }}
+                >
+                  Adım 1 / {totalSteps} · {SKILL_LABELS[activeLesson.focusSkill]}
+                </span>
+              </div>
+              <div className="progress-track">
+                <div
+                  className="progress-fill"
+                  style={{ width: `${studioProgress}%` }}
+                />
+              </div>
             </div>
 
             <div
               className="scroll-pane"
-              style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}
+              style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}
             >
               <div>
                 <h1 className="h1-hero">{activeLesson.teach.titleTr}</h1>
                 <p
                   className="body-text"
-                  style={{ marginTop: '0.3rem', color: 'var(--ink)' }}
+                  style={{ marginTop: '0.25rem', color: 'var(--ink)' }}
                 >
                   {activeLesson.teach.summaryTr}
                 </p>
               </div>
 
-              <div
-                className="inset-band"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '0.6rem',
-                  flexWrap: 'wrap',
-                }}
-              >
-                <div>
-                  <strong style={{ fontSize: 'var(--text-body)' }}>
+              <div className="teach-spotlight">
+                <div style={{ minWidth: 0, flex: '1 1 160px' }}>
+                  <strong
+                    style={{
+                      fontSize: '1.05rem',
+                      display: 'block',
+                      overflowWrap: 'break-word',
+                    }}
+                  >
                     {activeLesson.teach.keyExpressionEn}
                   </strong>
-                  <div className="small-text">{activeLesson.teach.phonetic}</div>
+                  <span className="small-text">
+                    {activeLesson.teach.phonetic}
+                  </span>
                 </div>
                 <button
                   type="button"
@@ -878,35 +899,43 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
                 </button>
               </div>
 
-              <div
-                className="inset-band"
-                style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}
-              >
-                <strong className="small-text" style={{ color: 'var(--ink)' }}>
-                  Türkçe Karşılık İpucu
-                </strong>
-                <p className="small-text">{activeLesson.teach.turkishTipTr}</p>
+              <div className="teach-two-col">
+                <div
+                  className="inset-band"
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.2rem',
+                  }}
+                >
+                  <strong className="small-text" style={{ color: 'var(--ink)' }}>
+                    Türkçe Mantık İpucu
+                  </strong>
+                  <p className="small-text">{activeLesson.teach.turkishTipTr}</p>
+                </div>
+
+                <div
+                  className="inset-band"
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.2rem',
+                  }}
+                >
+                  <strong className="small-text" style={{ color: 'var(--ink)' }}>
+                    Dikkat Edilecek Hata
+                  </strong>
+                  <p className="small-text">
+                    {activeLesson.teach.commonMistakeTr}
+                  </p>
+                </div>
               </div>
 
               <div
-                className="inset-band callout-note"
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.25rem',
-                }}
+                style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}
               >
                 <strong className="small-text" style={{ color: 'var(--ink)' }}>
-                  Sık Yapılan Hata
-                </strong>
-                <p className="small-text">{activeLesson.teach.commonMistakeTr}</p>
-              </div>
-
-              <div
-                style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}
-              >
-                <strong className="small-text" style={{ color: 'var(--ink)' }}>
-                  Örnekler
+                  Bağlam Örnekleri
                 </strong>
                 {activeLesson.teach.examples.map((ex, i) => (
                   <div
@@ -919,8 +948,14 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
                       gap: '0.5rem',
                     }}
                   >
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: 'var(--text-sm)' }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div
+                        style={{
+                          fontWeight: 700,
+                          fontSize: 'var(--text-sm)',
+                          overflowWrap: 'break-word',
+                        }}
+                      >
                         {ex.en}
                       </div>
                       <div className="small-text">{ex.tr}</div>
@@ -928,7 +963,11 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
                     <button
                       type="button"
                       className="icon-btn"
-                      style={{ minWidth: '44px', minHeight: '44px' }}
+                      style={{
+                        minWidth: '44px',
+                        minHeight: '44px',
+                        flexShrink: 0,
+                      }}
                       onClick={() => speakEnglish(ex.en, unitRate)}
                       aria-label="Örneği dinle"
                     >
@@ -939,15 +978,27 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
               </div>
             </div>
 
-            <div>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'flex-end',
+                flexShrink: 0,
+              }}
+            >
               <button
                 type="button"
                 className="btn-primary"
-                style={{ minHeight: '46px' }}
+                style={{
+                  minHeight: '46px',
+                  maxWidth: '100%',
+                  textAlign: 'center',
+                }}
                 onClick={() => setPhase('practice')}
               >
-                <Play size={16} />
-                Alıştırmaya Geç
+                <Play size={16} style={{ flexShrink: 0 }} />
+                <span>
+                  Anladım, Alıştırmaya Geç ({activeLesson.exercises.length} Soru)
+                </span>
               </button>
             </div>
           </div>
@@ -961,11 +1012,27 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
       return (
         <div className="view-fit">
           <div className="stage-panel fill-pane">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-              <h1 className="h1-hero">Ders Tamamlandı</h1>
+            <div
+              style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}
+            >
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  color: 'var(--correct-ink)',
+                }}
+              >
+                <Award size={26} />
+                <span style={{ fontWeight: 800, fontSize: 'var(--text-body)' }}>
+                  +{lastEarnedXp || activeLesson.xpReward} XP Kazanıldı
+                </span>
+              </div>
+              <h1 className="h1-hero">{activeLesson.titleTr} Tamamlandı</h1>
               <p className="body-text">
-                <strong>{activeLesson.titleTr}</strong> dersini %{accuracy} doğruluk
-                ile bitirdin. Kavramlar FSRS-6 tekrar sistemine eklendi.
+                Doğruluk oranın: <strong>%{accuracy}</strong> ({correctTotal}/
+                {results.length}). Öğrendiğin yapılar FSRS-6 tekrar destene
+                kaydedildi.
               </p>
             </div>
             <div>
@@ -975,7 +1042,7 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
                 style={{ minHeight: '46px' }}
                 onClick={() => setActiveLessonRun(null)}
               >
-                Öğrenme Haritasına Dön
+                Haritaya Dön
               </button>
             </div>
           </div>
@@ -984,9 +1051,6 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
     }
 
     const currentExercise = activeLesson.exercises[exerciseIdx];
-    const progress = Math.round(
-      ((exerciseIdx + 1) / activeLesson.exercises.length) * 100
-    );
 
     return (
       <div className="view-fit">
@@ -1004,6 +1068,8 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
+                gap: '0.5rem',
+                flexWrap: 'wrap',
               }}
             >
               <button
@@ -1015,13 +1081,19 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
                 <ArrowLeft size={16} />
                 Çık
               </button>
-              <span className="small-text tabular" style={{ fontWeight: 700 }}>
-                {currentUnit.tier} · {exerciseIdx + 1} /{' '}
+              <span
+                className="small-text tabular"
+                style={{ fontWeight: 700, color: 'var(--ink)' }}
+              >
+                {currentUnit.tier} · Alıştırma {exerciseIdx + 1} /{' '}
                 {activeLesson.exercises.length}
               </span>
             </div>
             <div className="progress-track">
-              <div className="progress-fill" style={{ width: `${progress}%` }} />
+              <div
+                className="progress-fill"
+                style={{ width: `${studioProgress}%` }}
+              />
             </div>
           </div>
 
