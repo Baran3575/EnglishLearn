@@ -23,6 +23,7 @@ interface NativeSpeechBridge {
   speak: (text: string, rate: number) => void;
   stopSpeak: () => void;
   listen: () => void;
+  setTheme?: (theme: string) => void;
 }
 
 function getNativeBridge(): NativeSpeechBridge | null {

@@ -70,22 +70,22 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <div className="metrics-strip">
             <div className="inset-band">
               <div className="small-text">Toplam XP</div>
-              <strong className="tabular">{learner.xp}</strong>
+              <strong className="metric-value tabular">{learner.xp}</strong>
             </div>
             <div className="inset-band">
               <div className="small-text">Günlük Seri</div>
-              <strong className="tabular" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+              <strong className="metric-value tabular">
                 <Flame size={16} />
                 {learner.streakDays} gün
               </strong>
             </div>
             <div className="inset-band">
               <div className="small-text">FSRS-6 Kalıcılık</div>
-              <strong className="tabular">%{avgRetention}</strong>
+              <strong className="metric-value tabular">%{avgRetention}</strong>
             </div>
             <div className="inset-band">
               <div className="small-text">Hafıza Kartı</div>
-              <strong className="tabular">{cards.length}</strong>
+              <strong className="metric-value tabular">{cards.length}</strong>
             </div>
           </div>
 
@@ -163,8 +163,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </button>
           <button
             type="button"
-            className="btn-ghost"
-            style={{ color: 'var(--wrong)' }}
+            className="btn-ghost btn-ghost-danger"
             onClick={onResetAll}
           >
             <RotateCcw size={15} />
