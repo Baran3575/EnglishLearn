@@ -329,12 +329,27 @@ input:focus-visible {
 @keyframes panelEnter {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(5px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+@keyframes motionEnter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.motion-enter {
+  animation: motionEnter 160ms var(--ease-smooth);
 }
 
 .stage-panel {
@@ -346,7 +361,11 @@ input:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 1.15rem;
-  animation: panelEnter 220ms var(--ease-smooth);
+  animation: panelEnter 160ms var(--ease-smooth);
+}
+
+.motion-enter .stage-panel {
+  animation: none;
 }
 
 .inset-band {
@@ -603,6 +622,108 @@ input:focus-visible {
   color: var(--accent-ink);
 }
 
+.option-status-slot {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+}
+
+/* Reserved Slots for ExerciseRunner & ReviewDeckView */
+.exercise-runner {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.exercise-scroll-pane {
+  gap: 0.9rem;
+}
+
+.exercise-footer-slot {
+  min-height: 6.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+.exercise-action-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding-top: 0.25rem;
+}
+
+.exercise-feedback-banner {
+  border-left: 4px solid var(--correct);
+  background-color: var(--correct-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.exercise-feedback-banner.is-wrong {
+  border-left-color: var(--wrong);
+  background-color: var(--wrong-soft);
+}
+
+.review-card-pane {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: center;
+  gap: 0.85rem;
+  padding: 1.85rem 1.25rem;
+}
+
+.review-prompt-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+}
+
+.review-reveal-slot {
+  width: 100%;
+  min-height: 7.6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.review-meaning {
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.review-grade-slot {
+  min-height: 3rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+}
+
+.review-grade-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  width: 100%;
+}
+
 .matching-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -753,9 +874,11 @@ input:focus-visible {
 
 .waveform-bar {
   width: 2.5px;
+  height: 14px;
   border-radius: 2px;
   background-color: currentColor;
-  height: 4px;
+  transform-origin: center;
+  transform: scaleY(0.3);
 }
 
 .waveform-bars.active .waveform-bar:nth-child(1) {
@@ -773,10 +896,10 @@ input:focus-visible {
 
 @keyframes wavePulse {
   0%, 100% {
-    height: 4px;
+    transform: scaleY(0.3);
   }
   50% {
-    height: 14px;
+    transform: scaleY(1);
   }
 }
 
@@ -960,6 +1083,14 @@ input:focus-visible {
     padding: 0.72rem 0.6rem;
   }
 
+  .exercise-footer-slot {
+    min-height: 7.5rem;
+  }
+
+  .review-reveal-slot {
+    min-height: 8.4rem;
+  }
+
   /* Smooth Flush Bottom Bar */
   .mobile-nav {
     position: fixed;
@@ -1006,20 +1137,20 @@ input:focus-visible {
   *,
   *::before,
   *::after {
-    transition-duration: 0.01ms !important;
     animation: none !important;
+    transition: none !important;
   }
 
   .waveform-bars.active .waveform-bar:nth-child(1) {
-    height: 7px;
+    transform: scaleY(0.5);
   }
   .waveform-bars.active .waveform-bar:nth-child(2) {
-    height: 13px;
+    transform: scaleY(0.92);
   }
   .waveform-bars.active .waveform-bar:nth-child(3) {
-    height: 9px;
+    transform: scaleY(0.64);
   }
   .waveform-bars.active .waveform-bar:nth-child(4) {
-    height: 12px;
+    transform: scaleY(0.85);
   }
 }

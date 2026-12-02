@@ -245,6 +245,19 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public void stopListen() {
+            runOnUiThread(() -> {
+                if (speechRecognizer != null) {
+                    try {
+                        speechRecognizer.cancel();
+                    } catch (Throwable ignored) {
+                        // Ignore speechRecognizer cancel errors
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void setTheme(String theme) {
             String resolved = "light".equalsIgnoreCase(theme) ? "light" : "dark";
             saveThemePreference(resolved);

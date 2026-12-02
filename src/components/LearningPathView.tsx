@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
@@ -13,6 +13,7 @@ import {
   getTierSpeechRate,
   playFeedbackSound,
   speakEnglish,
+  stopSpeech,
 } from '../engine/speechEngine';
 import {
   ExerciseItem,
@@ -89,7 +90,15 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
 
   const prioritySkills = learner.placement?.prioritySkills ?? [];
 
+  useEffect(() => {
+    stopSpeech();
+    return () => {
+      stopSpeech();
+    };
+  }, [activeLesson?.id, phase, majorLevel, subLevel]);
+
   const openLesson = (lesson: PersonalizedLesson) => {
+    stopSpeech();
     setActiveLesson(lesson);
     setPhase('teach');
     setExerciseIdx(0);
@@ -132,13 +141,16 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
 
     if (phase === 'teach') {
       return (
-        <div className="view-fit">
+        <div key={`lesson-${activeLesson.id}-teach`} className="view-fit motion-enter">
           <div className="stage-panel fill-pane">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <button
                 type="button"
                 className="btn-ghost"
-                onClick={() => setActiveLesson(null)}
+                onClick={() => {
+                  stopSpeech();
+                  setActiveLesson(null);
+                }}
               >
                 <ArrowLeft size={16} />
                 Üniteye Dön
@@ -239,7 +251,10 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
               <button
                 type="button"
                 className="btn-primary"
-                onClick={() => setPhase('practice')}
+                onClick={() => {
+                  stopSpeech();
+                  setPhase('practice');
+                }}
               >
                 <Play size={16} />
                 Alıştırmaya Geç
@@ -254,7 +269,7 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
       const correctTotal = results.filter((r) => r.correct).length;
       const accuracy = Math.round((correctTotal / results.length) * 100);
       return (
-        <div className="view-fit">
+        <div key={`lesson-${activeLesson.id}-done`} className="view-fit motion-enter">
           <div className="stage-panel fill-pane">
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
               <h1 className="h1-hero">Ders Tamamlandı</h1>
@@ -266,7 +281,10 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
               <button
                 type="button"
                 className="btn-primary"
-                onClick={() => setActiveLesson(null)}
+                onClick={() => {
+                  stopSpeech();
+                  setActiveLesson(null);
+                }}
               >
                 Ünite Yoluna Dön
               </button>
@@ -282,14 +300,17 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
     );
 
     return (
-      <div className="view-fit">
+      <div key={`lesson-${activeLesson.id}-practice`} className="view-fit motion-enter">
         <div className="stage-panel fill-pane">
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', flexShrink: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <button
                 type="button"
                 className="btn-ghost"
-                onClick={() => setActiveLesson(null)}
+                onClick={() => {
+                  stopSpeech();
+                  setActiveLesson(null);
+                }}
               >
                 <ArrowLeft size={16} />
                 Çık
@@ -321,7 +342,7 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
   );
 
   return (
-    <div className="view-fit">
+    <div key="lesson-path" className="view-fit motion-enter">
       <div className="stage-panel fill-pane">
         {/* Compact Unit & CEFR Selector Header */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', flexShrink: 0 }}>

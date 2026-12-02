@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Award, CheckCircle2, Headphones, Mic, Play } from 'lucide-react';
 import {
   ALL_PLACEMENT_QUESTIONS,
@@ -10,6 +10,7 @@ import {
   shouldTriggerExtraRound,
   tierIndex,
 } from '../engine/memoryEngine';
+import { stopSpeech } from '../engine/speechEngine';
 import { PlacementResult, SKILL_LABELS, SkillKey } from '../types/learning';
 import { ExerciseRunner } from './ExerciseRunner';
 import { SkillRadarChart } from './SkillRadarChart';
@@ -69,6 +70,13 @@ export const PlacementTestView: React.FC<PlacementTestViewProps> = ({
   const [latestResult, setLatestResult] = useState<PlacementResult | null>(
     existingPlacement
   );
+
+  useEffect(() => {
+    stopSpeech();
+    return () => {
+      stopSpeech();
+    };
+  }, [stage]);
 
   const startTest = () => {
     const startWeight = existingPlacement
@@ -221,7 +229,7 @@ export const PlacementTestView: React.FC<PlacementTestViewProps> = ({
     ).length;
 
     return (
-      <div className="view-fit">
+      <div key="placement-intro" className="view-fit motion-enter">
         <div className="stage-panel fill-pane">
           <div className="scroll-pane" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <div>
@@ -297,7 +305,7 @@ export const PlacementTestView: React.FC<PlacementTestViewProps> = ({
     const progressPct = Math.round((askedIds.length / totalTarget) * 100);
 
     return (
-      <div className="view-fit">
+      <div key="placement-running" className="view-fit motion-enter">
         <div className="stage-panel fill-pane">
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', flexShrink: 0 }}>
             <div
@@ -338,7 +346,7 @@ export const PlacementTestView: React.FC<PlacementTestViewProps> = ({
   const skills: SkillKey[] = ['vocabulary', 'grammar', 'listening', 'speaking', 'reading'];
 
   return (
-    <div className="view-fit">
+    <div key="placement-result" className="view-fit motion-enter">
       <div className="stage-panel fill-pane">
         <div className="scroll-pane" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div className="editorial-split">

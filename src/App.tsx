@@ -14,6 +14,7 @@ import { ProfileView } from './components/ProfileView';
 import { ReviewDeckView } from './components/ReviewDeckView';
 import { ALL_PLACEMENT_QUESTIONS } from './data/placementData';
 import { createMemoryCard, reviewMemoryCard } from './engine/memoryEngine';
+import { stopSpeech, suspendAudioContext } from './engine/speechEngine';
 import { syncThemeChrome } from './engine/themeChrome';
 import {
   ExerciseItem,
@@ -85,6 +86,20 @@ export const App: React.FC = () => {
   useLayoutEffect(() => {
     syncThemeChrome(learner.theme);
   }, [learner.theme]);
+
+  useEffect(() => {
+    stopSpeech();
+    return () => {
+      stopSpeech();
+    };
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (!learner.soundEnabled) {
+      stopSpeech();
+      suspendAudioContext();
+    }
+  }, [learner.soundEnabled]);
 
   useEffect(() => {
     try {
@@ -198,6 +213,7 @@ export const App: React.FC = () => {
   };
 
   const handleResetAll = () => {
+    stopSpeech();
     localStorage.removeItem(STORAGE_KEY);
     setLearner({
       theme: learner.theme,
@@ -304,10 +320,17 @@ export const App: React.FC = () => {
               setLearner((prev) => ({ ...prev, dailyGoalXp: xp }))
             }
             onToggleSound={() =>
-              setLearner((prev) => ({
-                ...prev,
-                soundEnabled: !prev.soundEnabled,
-              }))
+              setLearner((prev) => {
+                const nextSoundEnabled = !prev.soundEnabled;
+                if (!nextSoundEnabled) {
+                  stopSpeech();
+                  suspendAudioContext();
+                }
+                return {
+                  ...prev,
+                  soundEnabled: nextSoundEnabled,
+                };
+              })
             }
             onRetakePlacement={() => setActiveTab('placement')}
             onResetAll={handleResetAll}

@@ -23,6 +23,7 @@ interface NativeSpeechBridge {
   speak: (text: string, rate: number) => void;
   stopSpeak: () => void;
   listen: () => void;
+  stopListen?: () => void;
   setTheme?: (theme: string) => void;
 }
 
@@ -46,18 +47,126 @@ export function isSpeechRecognitionSupported(): boolean {
 
 let activeUtterance: SpeechSynthesisUtterance | null = null;
 let ttsSafetyTimer: number | null = null;
+let voiceLoadTimer: number | null = null;
+let pendingVoicesHandler: (() => void) | null = null;
+let activeEndCallback: (() => void) | null = null;
+let speechRequestId = 0;
+let activeRecognizer: RecognizerHandle | null = null;
+
+function clearSpeechTimersAndListeners(): void {
+  if (ttsSafetyTimer !== null && typeof window !== 'undefined') {
+    window.clearTimeout(ttsSafetyTimer);
+    ttsSafetyTimer = null;
+  }
+  if (voiceLoadTimer !== null && typeof window !== 'undefined') {
+    window.clearTimeout(voiceLoadTimer);
+    voiceLoadTimer = null;
+  }
+  if (
+    pendingVoicesHandler !== null &&
+    typeof window !== 'undefined' &&
+    'speechSynthesis' in window
+  ) {
+    try {
+      window.speechSynthesis.removeEventListener(
+        'voiceschanged',
+        pendingVoicesHandler
+      );
+    } catch {
+      // Ignore removeEventListener errors
+    }
+    pendingVoicesHandler = null;
+  }
+}
+
+export function stopRecognition(): void {
+  const current = activeRecognizer;
+  activeRecognizer = null;
+  if (current) {
+    try {
+      current.stop();
+    } catch {
+      // Ignore recognizer stop errors
+    }
+  }
+  const nativeBridge = getNativeBridge();
+  if (nativeBridge && typeof nativeBridge.stopListen === 'function') {
+    try {
+      nativeBridge.stopListen();
+    } catch {
+      // Ignore native bridge stopListen errors
+    }
+  }
+  if (typeof window !== 'undefined') {
+    const w = window as unknown as {
+      __onNativeSpeechResult?: (t: string) => void;
+      __onNativeSpeechError?: (e: string) => void;
+    };
+    w.__onNativeSpeechResult = undefined;
+    w.__onNativeSpeechError = undefined;
+  }
+}
+
+export function stopSpeech(): void {
+  speechRequestId += 1;
+  clearSpeechTimersAndListeners();
+
+  if (activeUtterance) {
+    activeUtterance.onend = null;
+    activeUtterance.onerror = null;
+    activeUtterance = null;
+  }
+
+  if (typeof window !== 'undefined') {
+    const w = window as unknown as { __onNativeTtsEnd?: () => void };
+    w.__onNativeTtsEnd = undefined;
+  }
+
+  const nativeBridge = getNativeBridge();
+  if (nativeBridge) {
+    try {
+      nativeBridge.stopSpeak();
+    } catch {
+      // Ignore native stopSpeak errors
+    }
+  }
+
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // Ignore speechSynthesis cancel errors
+    }
+  }
+
+  stopRecognition();
+
+  const endCb = activeEndCallback;
+  activeEndCallback = null;
+  endCb?.();
+}
 
 export function speakEnglish(
   text: string,
   rate = 0.96,
   onEnd?: () => void
 ): void {
+  stopSpeech();
+
+  const requestId = ++speechRequestId;
+  activeEndCallback = onEnd ?? null;
+
   const finish = () => {
-    if (ttsSafetyTimer !== null) {
-      window.clearTimeout(ttsSafetyTimer);
-      ttsSafetyTimer = null;
+    if (speechRequestId !== requestId) return;
+    clearSpeechTimersAndListeners();
+    activeUtterance = null;
+    if (typeof window !== 'undefined') {
+      const w = window as unknown as { __onNativeTtsEnd?: () => void };
+      w.__onNativeTtsEnd = undefined;
     }
-    onEnd?.();
+    const cb = activeEndCallback;
+    activeEndCallback = null;
+    cb?.();
   };
 
   const nativeBridge = getNativeBridge();
@@ -69,17 +178,12 @@ export function speakEnglish(
     return;
   }
 
-  if (!('speechSynthesis' in window)) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     finish();
     return;
   }
 
   try {
-    if (activeUtterance) {
-      activeUtterance.onend = null;
-      activeUtterance.onerror = null;
-    }
-    window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     activeUtterance = utterance;
     utterance.lang = 'en-US';
@@ -87,6 +191,9 @@ export function speakEnglish(
     utterance.pitch = 1.0;
 
     const assignVoiceAndSpeak = () => {
+      if (speechRequestId !== requestId) return;
+      clearSpeechTimersAndListeners();
+
       const voices = window.speechSynthesis.getVoices();
       const preferred =
         voices.find((v) => v.lang === 'en-US' && v.localService) ||
@@ -97,11 +204,9 @@ export function speakEnglish(
       }
 
       utterance.onend = () => {
-        activeUtterance = null;
         finish();
       };
       utterance.onerror = () => {
-        activeUtterance = null;
         finish();
       };
 
@@ -112,17 +217,16 @@ export function speakEnglish(
     if (window.speechSynthesis.getVoices().length === 0) {
       let spoken = false;
       const onVoices = () => {
-        if (!spoken) {
+        if (!spoken && speechRequestId === requestId) {
           spoken = true;
-          window.speechSynthesis.removeEventListener('voiceschanged', onVoices);
           assignVoiceAndSpeak();
         }
       };
+      pendingVoicesHandler = onVoices;
       window.speechSynthesis.addEventListener('voiceschanged', onVoices);
-      window.setTimeout(() => {
-        if (!spoken) {
+      voiceLoadTimer = window.setTimeout(() => {
+        if (!spoken && speechRequestId === requestId) {
           spoken = true;
-          window.speechSynthesis.removeEventListener('voiceschanged', onVoices);
           assignVoiceAndSpeak();
         }
       }, 250);
@@ -216,26 +320,56 @@ export function createSpeechRecognizer(callbacks: {
 }): RecognizerHandle | null {
   const nativeBridge = getNativeBridge();
   if (nativeBridge) {
-    return {
+    let ended = false;
+    const finishOnce = () => {
+      if (ended) return;
+      ended = true;
+      if (activeRecognizer === handle) {
+        activeRecognizer = null;
+      }
+      callbacks.onEnd();
+    };
+    const handle: RecognizerHandle = {
       start: () => {
+        stopSpeech();
+        ended = false;
+        activeRecognizer = handle;
         const w = window as unknown as {
           __onNativeSpeechResult?: (t: string) => void;
           __onNativeSpeechError?: (e: string) => void;
         };
         w.__onNativeSpeechResult = (t: string) => {
+          w.__onNativeSpeechResult = undefined;
+          w.__onNativeSpeechError = undefined;
           callbacks.onResult(t);
-          callbacks.onEnd();
+          finishOnce();
         };
         w.__onNativeSpeechError = (e: string) => {
+          w.__onNativeSpeechResult = undefined;
+          w.__onNativeSpeechError = undefined;
           callbacks.onError(e);
-          callbacks.onEnd();
+          finishOnce();
         };
         nativeBridge.listen();
       },
       stop: () => {
-        callbacks.onEnd();
+        const w = window as unknown as {
+          __onNativeSpeechResult?: (t: string) => void;
+          __onNativeSpeechError?: (e: string) => void;
+        };
+        w.__onNativeSpeechResult = undefined;
+        w.__onNativeSpeechError = undefined;
+        if (typeof nativeBridge.stopListen === 'function') {
+          try {
+            nativeBridge.stopListen();
+          } catch {
+            // Ignore native stopListen errors
+          }
+        }
+        finishOnce();
       },
     };
+    return handle;
   }
 
   if (!isSpeechRecognitionSupported()) return null;
@@ -250,6 +384,7 @@ export function createSpeechRecognizer(callbacks: {
       onend: (() => void) | null;
       start: () => void;
       stop: () => void;
+      abort?: () => void;
     }
   >;
   const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
@@ -257,6 +392,16 @@ export function createSpeechRecognizer(callbacks: {
   recognition.lang = 'en-US';
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
+
+  let ended = false;
+  const finishOnce = () => {
+    if (ended) return;
+    ended = true;
+    if (activeRecognizer === handle) {
+      activeRecognizer = null;
+    }
+    callbacks.onEnd();
+  };
 
   recognition.onresult = (event) => {
     const transcript = event.results[0]?.[0]?.transcript ?? '';
@@ -266,13 +411,48 @@ export function createSpeechRecognizer(callbacks: {
     callbacks.onError(event.error);
   };
   recognition.onend = () => {
-    callbacks.onEnd();
+    finishOnce();
   };
 
-  return recognition;
+  const handle: RecognizerHandle = {
+    start: () => {
+      stopSpeech();
+      ended = false;
+      activeRecognizer = handle;
+      recognition.start();
+    },
+    stop: () => {
+      recognition.onresult = null;
+      recognition.onerror = null;
+      recognition.onend = null;
+      try {
+        recognition.stop();
+      } catch {
+        // Ignore stop errors
+      }
+      if (typeof recognition.abort === 'function') {
+        try {
+          recognition.abort();
+        } catch {
+          // Ignore abort errors
+        }
+      }
+      finishOnce();
+    },
+  };
+
+  return handle;
 }
 
 let audioCtx: AudioContext | null = null;
+
+export function suspendAudioContext(): void {
+  if (audioCtx && audioCtx.state !== 'closed' && audioCtx.state !== 'suspended') {
+    void audioCtx.suspend().catch(() => {
+      // Ignore AudioContext suspend errors
+    });
+  }
+}
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
