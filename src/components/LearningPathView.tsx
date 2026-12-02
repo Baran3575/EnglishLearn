@@ -420,11 +420,13 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
           {currentUnit.lessons.map((lesson, idx) => {
             const done = learner.completedLessonIds.includes(lesson.id);
             const isPriority = prioritySkills.includes(lesson.focusSkill);
+            const posClass =
+              idx % 3 === 1 ? 'pos-left' : idx % 3 === 2 ? 'pos-right' : '';
 
             return (
               <div
                 key={lesson.id}
-                className={`duo-node-row ${isPriority ? 'priority' : ''}`}
+                className={`duo-node-row ${posClass} ${isPriority ? 'priority' : ''}`.trim()}
               >
                 <button
                   type="button"
@@ -441,12 +443,21 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
                     style={{
                       fontWeight: 600,
                       color: isPriority ? 'var(--accent)' : 'var(--ink-muted)',
+                      overflowWrap: 'break-word',
                     }}
                   >
                     {idx + 1}. {SKILL_LABELS[lesson.focusSkill]}
                     {isPriority ? ' · Öncelikli' : ''} · +{lesson.xpReward} XP
                   </div>
-                  <strong style={{ fontSize: 'var(--text-body)', fontWeight: 600, display: 'block', marginTop: '0.1rem' }}>
+                  <strong
+                    style={{
+                      fontSize: 'var(--text-body)',
+                      fontWeight: 600,
+                      display: 'block',
+                      marginTop: '0.1rem',
+                      overflowWrap: 'break-word',
+                    }}
+                  >
                     {lesson.titleTr}
                   </strong>
                 </div>
@@ -454,7 +465,11 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
                 <button
                   type="button"
                   className={done ? 'btn-secondary' : 'btn-primary'}
-                  style={{ padding: '0.46rem 0.95rem', fontSize: 'var(--text-sm)' }}
+                  style={{
+                    padding: '0.45rem 0.8rem',
+                    fontSize: 'var(--text-sm)',
+                    flexShrink: 0,
+                  }}
                   onClick={() => openLesson(lesson)}
                 >
                   {done ? 'Tekrar' : 'Başla'}

@@ -603,6 +603,25 @@ input:focus-visible {
   color: var(--accent-ink);
 }
 
+.matching-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 0.6rem;
+  row-gap: 0.5rem;
+  align-items: stretch;
+  width: 100%;
+}
+
+.matching-grid .option-tile {
+  min-width: 0;
+  height: 100%;
+}
+
+.matching-grid .option-tile > span {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
 /* Word-Bank Sentence Well & Chips */
 .word-bank-well {
   min-height: 60px;
@@ -761,27 +780,37 @@ input:focus-visible {
   }
 }
 
-/* Clean, Aligned Lesson Path List */
+/* Clean, Staggered Lesson Path List */
 .duo-path-scroll {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 0.65rem;
   width: 100%;
-  padding-top: 0.15rem;
+  padding: 0.15rem 1rem 0.25rem;
 }
 
 .duo-node-row {
   width: 100%;
+  max-width: 440px;
   display: flex;
   align-items: center;
   gap: 0.95rem;
   padding: 0.85rem 1rem;
   border-radius: 16px;
   background-color: var(--tile-bg);
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
   transition: background-color 160ms var(--ease-smooth),
     border-color 160ms var(--ease-smooth),
     transform 160ms var(--ease-smooth);
+}
+
+.duo-node-row.pos-left {
+  transform: translateX(-14px);
+}
+
+.duo-node-row.pos-right {
+  transform: translateX(14px);
 }
 
 .duo-node-row:hover {
@@ -790,7 +819,7 @@ input:focus-visible {
 }
 
 .duo-node-row.priority {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
 }
 
 .duo-orb-btn {
@@ -905,9 +934,30 @@ input:focus-visible {
     grid-template-columns: repeat(2, 1fr);
   }
 
+  .duo-path-scroll {
+    padding-left: 0.7rem;
+    padding-right: 0.7rem;
+  }
+
   .duo-node-row {
-    padding: 0.75rem 0.85rem;
-    gap: 0.75rem;
+    padding: 0.65rem 0.7rem;
+    gap: 0.6rem;
+  }
+
+  .duo-node-row.pos-left {
+    transform: translateX(-8px);
+  }
+
+  .duo-node-row.pos-right {
+    transform: translateX(8px);
+  }
+
+  .matching-grid {
+    column-gap: 0.5rem;
+  }
+
+  .matching-grid .option-tile {
+    padding: 0.72rem 0.6rem;
   }
 
   /* Smooth Flush Bottom Bar */
