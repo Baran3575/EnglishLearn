@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
@@ -13,6 +13,8 @@ import {
   getTierSpeechRate,
   playFeedbackSound,
   speakEnglish,
+  stopActiveRecognition,
+  stopSpeech,
 } from '../engine/speechEngine';
 import {
   ExerciseItem,
@@ -89,7 +91,18 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
 
   const prioritySkills = learner.placement?.prioritySkills ?? [];
 
+  useEffect(() => {
+    stopSpeech();
+    stopActiveRecognition();
+    return () => {
+      stopSpeech();
+      stopActiveRecognition();
+    };
+  }, [activeLesson?.id, phase, exerciseIdx, currentUnit.id]);
+
   const openLesson = (lesson: PersonalizedLesson) => {
+    stopSpeech();
+    stopActiveRecognition();
     setActiveLesson(lesson);
     setPhase('teach');
     setExerciseIdx(0);
@@ -100,6 +113,8 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
     correct: boolean;
     skipped?: boolean;
   }) => {
+    stopSpeech();
+    stopActiveRecognition();
     if (!activeLesson) return;
     const currentItem = activeLesson.exercises[exerciseIdx];
     const nextResults = [
@@ -133,12 +148,19 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
     if (phase === 'teach') {
       return (
         <div className="view-fit">
-          <div className="stage-panel fill-pane">
+          <div
+            key={`${activeLesson.id}-teach`}
+            className="stage-panel fill-pane motion-enter"
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <button
                 type="button"
                 className="btn-ghost"
-                onClick={() => setActiveLesson(null)}
+                onClick={() => {
+                  stopSpeech();
+                  stopActiveRecognition();
+                  setActiveLesson(null);
+                }}
               >
                 <ArrowLeft size={16} />
                 Üniteye Dön
@@ -239,7 +261,11 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
               <button
                 type="button"
                 className="btn-primary"
-                onClick={() => setPhase('practice')}
+                onClick={() => {
+                  stopSpeech();
+                  stopActiveRecognition();
+                  setPhase('practice');
+                }}
               >
                 <Play size={16} />
                 Alıştırmaya Geç
@@ -255,7 +281,10 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
       const accuracy = Math.round((correctTotal / results.length) * 100);
       return (
         <div className="view-fit">
-          <div className="stage-panel fill-pane">
+          <div
+            key={`${activeLesson.id}-done`}
+            className="stage-panel fill-pane motion-enter"
+          >
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
               <h1 className="h1-hero">Ders Tamamlandı</h1>
               <p className="body-text">
@@ -266,7 +295,11 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
               <button
                 type="button"
                 className="btn-primary"
-                onClick={() => setActiveLesson(null)}
+                onClick={() => {
+                  stopSpeech();
+                  stopActiveRecognition();
+                  setActiveLesson(null);
+                }}
               >
                 Ünite Yoluna Dön
               </button>
@@ -283,13 +316,20 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
 
     return (
       <div className="view-fit">
-        <div className="stage-panel fill-pane">
+        <div
+          key={`${activeLesson.id}-practice`}
+          className="stage-panel fill-pane motion-enter"
+        >
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', flexShrink: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <button
                 type="button"
                 className="btn-ghost"
-                onClick={() => setActiveLesson(null)}
+                onClick={() => {
+                  stopSpeech();
+                  stopActiveRecognition();
+                  setActiveLesson(null);
+                }}
               >
                 <ArrowLeft size={16} />
                 Çık
@@ -322,7 +362,10 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
 
   return (
     <div className="view-fit">
-      <div className="stage-panel fill-pane">
+      <div
+        key={`unit-${currentUnit.id}`}
+        className="stage-panel fill-pane motion-enter"
+      >
         {/* Compact Unit & CEFR Selector Header */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', flexShrink: 0 }}>
           <div
@@ -344,7 +387,11 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({
               <button
                 type="button"
                 className="btn-primary"
-                onClick={onStartPlacement}
+                onClick={() => {
+                  stopSpeech();
+                  stopActiveRecognition();
+                  onStartPlacement();
+                }}
               >
                 <Sparkles size={15} />
                 Seviye Testi
