@@ -243,26 +243,25 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', flex: 1, minHeight: 0, justifyContent: 'space-between' }}>
-      <div className="scroll-pane" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+      <div className="scroll-pane" style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
         <div>
           <h2 className="h2-section">{exercise.promptTr}</h2>
           {exercise.promptEn && (
             <div
               className="inset-band"
-              style={{ marginTop: '0.55rem', fontWeight: 700, color: 'var(--ink)' }}
+              style={{ marginTop: '0.55rem', fontWeight: 600, color: 'var(--ink)' }}
             >
               {exercise.promptEn}
             </div>
           )}
           {exercise.passageEn && (
             <div
-              className="inset-band"
+              className="inset-band callout-note"
               style={{
                 marginTop: '0.55rem',
-                lineHeight: 1.55,
+                lineHeight: 1.6,
                 color: 'var(--ink)',
-                borderLeft: '3px solid var(--ink)',
               }}
             >
               {exercise.passageEn}
@@ -374,17 +373,7 @@ export const ExerciseRunner: React.FC<ExerciseRunnerProps> = ({
 
         {exercise.kind === 'word_bank' && exercise.wordBank && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            <div
-              className="inset-band"
-              style={{
-                minHeight: '58px',
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: '0.45rem',
-                alignItems: 'center',
-                border: '1.5px dashed var(--border)',
-              }}
-            >
+            <div className="inset-band word-bank-well">
               {selectedWordIndices.length === 0 ? (
                 <span className="small-text">Kelimelere sırayla dokunarak cümleyi kur.</span>
               ) : (

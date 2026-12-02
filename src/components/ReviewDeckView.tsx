@@ -82,7 +82,8 @@ export const ReviewDeckView: React.FC<ReviewDeckViewProps> = ({
             alignItems: 'center',
             justifyContent: 'center',
             textAlign: 'center',
-            gap: '0.75rem',
+            gap: '0.85rem',
+            padding: '2rem 1.25rem',
           }}
         >
           <h1 className="h1-hero">{activeCard.en}</h1>

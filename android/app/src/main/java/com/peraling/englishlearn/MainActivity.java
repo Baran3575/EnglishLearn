@@ -29,9 +29,9 @@ public class MainActivity extends BridgeActivity {
     private static final int REQ_RECORD_AUDIO = 2001;
     private static final String CHROME_PREFS = "peraling_chrome_prefs";
     private static final String PREF_THEME_KEY = "theme";
-    private static final int DARK_BAR_COLOR = Color.parseColor("#0A0A0C");
-    private static final int DARK_BG_COLOR = Color.parseColor("#000000");
-    private static final int LIGHT_CHROME_COLOR = Color.parseColor("#FFFFFF");
+    private static final int DARK_BAR_COLOR = Color.parseColor("#0C1017");
+    private static final int DARK_BG_COLOR = Color.parseColor("#0C1017");
+    private static final int LIGHT_CHROME_COLOR = Color.parseColor("#F5F7FA");
 
     private TextToSpeech tts;
     private boolean ttsReady = false;

@@ -7,14 +7,14 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#0a0a0c" />
+    <meta name="theme-color" content="#0c1017" />
     <script>
       (function () {
         try {
           var raw = localStorage.getItem('peraling_learner_v3');
           var parsed = raw ? JSON.parse(raw) : null;
           var theme = parsed && parsed.theme === 'light' ? 'light' : 'dark';
-          var chromeColor = theme === 'light' ? '#ffffff' : '#0a0a0c';
+          var chromeColor = theme === 'light' ? '#f5f7fa' : '#0c1017';
           var root = document.documentElement;
           if (root) {
             root.setAttribute('data-theme', theme);

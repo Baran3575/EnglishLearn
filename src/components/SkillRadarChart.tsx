@@ -16,10 +16,11 @@ const AXES: Array<{ key: SkillKey; label: string }> = [
 export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
   skillScores,
 }) => {
-  const size = 220;
-  const cx = size / 2;
-  const cy = size / 2;
-  const radius = 72;
+  const width = 280;
+  const height = 216;
+  const cx = width / 2;
+  const cy = 112;
+  const radius = 66;
 
   const getPoint = (index: number, pct: number) => {
     const angle = (Math.PI * 2 * index) / AXES.length - Math.PI / 2;
@@ -42,9 +43,9 @@ export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
 
   return (
     <svg
-      viewBox={`0 0 ${size} ${size}`}
+      viewBox={`0 0 ${width} ${height}`}
       width="100%"
-      style={{ maxWidth: 220, display: 'block', margin: '0 auto' }}
+      style={{ maxWidth: 280, display: 'block', margin: '0 auto' }}
       role="img"
       aria-label="5 boyutlu beceri profili radarı"
     >
@@ -59,7 +60,7 @@ export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
             points={pts}
             fill="none"
             stroke="var(--border)"
-            strokeWidth={1.2}
+            strokeWidth={1}
           />
         );
       })}
@@ -74,7 +75,7 @@ export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
             x2={outer.x}
             y2={outer.y}
             stroke="var(--border)"
-            strokeWidth={1.2}
+            strokeWidth={1}
           />
         );
       })}
@@ -83,7 +84,7 @@ export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
         points={polygonPoints}
         fill="var(--accent-soft)"
         stroke="var(--accent)"
-        strokeWidth={2.5}
+        strokeWidth={2}
         strokeLinejoin="round"
       />
 
@@ -92,28 +93,33 @@ export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({
           key={idx}
           cx={p.x}
           cy={p.y}
-          r={4.5}
+          r={4}
           fill="var(--accent)"
           stroke="var(--surface)"
-          strokeWidth={2}
+          strokeWidth={1.75}
         />
       ))}
 
       {AXES.map((axis, idx) => {
         const angle = (Math.PI * 2 * idx) / AXES.length - Math.PI / 2;
-        const labelRadius = radius + 24;
-        const lx = cx + labelRadius * Math.cos(angle);
-        const ly = cy + labelRadius * Math.sin(angle);
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        const labelRadius = radius + (Math.abs(cos) > 0.6 ? 12 : 17);
+        const lx = cx + labelRadius * cos;
+        const ly = cy + labelRadius * sin;
+        const anchor: 'start' | 'middle' | 'end' =
+          cos > 0.35 ? 'start' : cos < -0.35 ? 'end' : 'middle';
+
         return (
           <text
             key={axis.key}
             x={lx}
             y={ly}
-            textAnchor="middle"
+            textAnchor={anchor}
             dominantBaseline="middle"
             fill="var(--ink)"
-            fontSize="13"
-            fontWeight="700"
+            fontSize="12"
+            fontWeight="600"
             fontFamily="var(--font-sans)"
           >
             {axis.label}

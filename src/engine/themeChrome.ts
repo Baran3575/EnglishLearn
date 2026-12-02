@@ -2,8 +2,8 @@ import { LearnerState } from '../types/learning';
 
 export type ThemeMode = LearnerState['theme'];
 
-export const DARK_CHROME_COLOR = '#0a0a0c';
-export const LIGHT_CHROME_COLOR = '#ffffff';
+export const DARK_CHROME_COLOR = '#0c1017';
+export const LIGHT_CHROME_COLOR = '#f5f7fa';
 
 interface NativeChromeBridge {
   setTheme?: (theme: string) => void;

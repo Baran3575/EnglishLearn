@@ -234,19 +234,19 @@ export const PlacementTestView: React.FC<PlacementTestViewProps> = ({
             <div className="metrics-strip">
               <div className="inset-band">
                 <div className="small-text">Soru Havuzu</div>
-                <strong className="tabular">{ALL_PLACEMENT_QUESTIONS.length}</strong>
+                <strong className="metric-value tabular">{ALL_PLACEMENT_QUESTIONS.length}</strong>
               </div>
               <div className="inset-band">
                 <div className="small-text">Çözülmemiş</div>
-                <strong className="tabular">{unseenRemaining}</strong>
+                <strong className="metric-value tabular">{unseenRemaining}</strong>
               </div>
               <div className="inset-band">
                 <div className="small-text">Temel Tur</div>
-                <strong className="tabular">{BASE_QUESTION_COUNT} Soru</strong>
+                <strong className="metric-value tabular">{BASE_QUESTION_COUNT} Soru</strong>
               </div>
               <div className="inset-band">
                 <div className="small-text">Ek Netleştirme</div>
-                <strong className="tabular">+{EXTRA_QUESTION_COUNT} Soru</strong>
+                <strong className="metric-value tabular">+{EXTRA_QUESTION_COUNT} Soru</strong>
               </div>
             </div>
 
